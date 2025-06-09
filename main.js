@@ -67,6 +67,7 @@ const dom = {
     recordingStatus: document.getElementById('recording-status'),
     jumpscareOverlay: document.getElementById('jumpscare-overlay'),
     jumpscareImage: document.getElementById('jumpscare-image'),
+    jumpscareText: document.getElementById('jumpscare-text'),
     alarmOverlay: document.getElementById('alarm-overlay'),
     zoomOverlay: document.getElementById('zoom-overlay'),
     zoomImage: document.getElementById('zoom-image'),
@@ -191,6 +192,13 @@ function triggerJumpscare() {
     // Disable all controls
     dom.buttons.forEach(btn => btn.classList.add('disabled'));
     dom.body.classList.remove('alarm-active');
+
+    // Show restart text and enable click to restart after a delay
+    setTimeout(() => {
+        dom.jumpscareText.style.display = 'block';
+        dom.jumpscareOverlay.style.cursor = 'pointer';
+        dom.jumpscareOverlay.addEventListener('click', () => location.reload(), { once: true });
+    }, 3000);
 }
 
 // --- Initialization ---
