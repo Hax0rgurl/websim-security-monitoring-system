@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Monitoring System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "main": "./main.js"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="title">SECURITY MONITORING SYSTEM</h1>
+            <div class="system-status">
+                <div class="status-indicator"></div>
+                <span>System Online | All Cameras Active</span>
+            </div>
+        </header>
+        
+        <div class="camera-grid" id="camera-grid">
+            <div class="camera-feed" id="cam-1">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/d16fe84bc8409e94a8438f60e5eb44a63d2de59e092abd6ea9178e39784daa23.png" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-01</div>
+                <div class="camera-name">The Nun</div>
+            </div>
+            
+            <div class="camera-feed" id="cam-2">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/a364b0f97fbc9c15629e25d55f45ff44b079257cefb77e5fadb49d10236d8cd8.png" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-02</div>
+                <div class="camera-name">Momo</div>
+            </div>
+            
+            <div class="camera-feed" id="cam-3">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/45b51a69eee35a5297fd1448996cbacc51d4f98aea953466ad51993845fa8a37.png" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-03</div>
+                <div class="camera-name">Pennywise</div>
+            </div>
+            
+            <div class="camera-feed" id="cam-4">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/4e461e230d294ca7180a4d1f5d602e216ddad1f9d83db0e0e74c9d325c813222.png" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-04</div>
+                <div class="camera-name">Annabelle</div>
+            </div>
+            
+            <div class="camera-feed" id="cam-5">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/83ee04b83547e5ff17b3123996bf523b04f04739a34b4ab84a70a0931fd063e6.webp" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-05</div>
+                <div class="camera-name">Samara</div>
+            </div>
+            
+            <div class="camera-feed" id="cam-6">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/b717b24ac46f97b638c915bbf2aff2c8b6a79553f6a6920f3413e160eac56618.png" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-06</div>
+                <div class="camera-name">Chucky</div>
+            </div>
+            
+            <div class="camera-feed" id="cam-7">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/1ed5cbacdbf282256e817d88da1def24e9bada67ddbcb7585814aaa0d7518114.png" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-07</div>
+                <div class="camera-name">Freddy Krueger</div>
+            </div>
+            
+            <div class="camera-feed" id="cam-8">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/3d4da0e6bd868fb79dac950a74efd52e5faee1539b0e0d909ed5bda32630f778.png" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-08</div>
+                <div class="camera-name">Jason Voorhees</div>
+            </div>
+            
+            <div class="camera-feed" id="cam-9">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/2a5a13698f88fb697282a277214ef66ca73d20818fd48cf23b0d4790bfeecb06.png" alt="Camera Feed" class="camera-image">
+                <div class="camera-id">CAM-09</div>
+                <div class="camera-name">Michael Myers</div>
+            </div>
+        </div>
+        
+        <div class="control-panel">
+            <div class="control-buttons">
+                <button class="control-btn" data-action="scan">
+                    <i class="ri-radar-line"></i>
+                    SCAN
+                </button>
+                <button class="control-btn active" data-action="record">
+                    <i class="ri-record-circle-line"></i>
+                    RECORD
+                </button>
+                <button class="control-btn" data-action="alarm">
+                    <i class="ri-alarm-warning-line"></i>
+                    ALARM
+                </button>
+                <button class="control-btn" data-action="night-vision">
+                    <i class="ri-eye-line"></i>
+                    NIGHT VISION
+                </button>
+            </div>
+            
+            <div class="status-panel">
+                <div class="time-display" id="time-display">SYSTEM TIME: 00:00:00</div>
+                <div class="recording-status" id="recording-status">
+                    <div class="recording-dot"></div>
+                    RECORDING IN PROGRESS
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="jumpscare-overlay">
+        <img id="jumpscare-image" src="" alt="JUMPSCARE">
+    </div>
+    <div id="alarm-overlay"></div>
+
+    <div id="zoom-overlay">
+        <div id="zoom-content">
+            <img id="zoom-image" src="" alt="Zoomed Camera Feed">
+            <div id="zoom-info">
+                <div id="zoom-id"></div>
+                <div id="zoom-name"></div>
+            </div>
+            <button id="zoom-close"><i class="ri-close-line"></i></button>
+        </div>
+    </div>
+
+    <script type="module" src="main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
