@@ -277,24 +277,6 @@ body.alarm-active #alarm-overlay {
     object-fit: cover;
 }
 
-#jumpscare-text {
-    position: absolute;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: #fff;
-    background-color: rgba(0,0,0,0.5);
-    padding: 10px 20px;
-    border-radius: 5px;
-    font-family: 'AlimamaShuHeiTi', sans-serif;
-    font-size: 20px;
-    letter-spacing: 1px;
-    text-shadow: 0 0 10px #ff0000;
-    display: none; /* Initially hidden */
-    animation: blink 1.5s infinite ease-in-out;
-    cursor: pointer;
-}
-
 /* Zoom Overlay */
 #zoom-overlay {
     position: fixed;

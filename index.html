@@ -3,20 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SENTINEL AI CORE</title>
+    <title>Security Monitoring System</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script type="importmap">
     {
         "imports": {
-            "main": "./main.js",
-            "state": "./state.js",
-            "audio": "./audio.js",
-            "dom": "./dom.js",
-            "ui": "./ui.js",
-            "gameplay": "./gameplay.js",
-            "marked": "https://cdn.jsdelivr.net/npm/marked@12.0.0/lib/marked.esm.js",
-            "dompurify": "https://cdn.jsdelivr.net/npm/dompurify@3.0.9/dist/purify.es.min.js"
+            "main": "./main.js"
         }
     }
     </script>
@@ -24,150 +17,116 @@
 <body>
     <div class="container">
         <header>
-            <div class="header-left">
-                <h1 class="title">SENTINEL AI CORE <span style="font-size: 0.5em; opacity: 0.7;">v9.0.4</span></h1>
-                <div class="threat-level-container">
-                    <div class="threat-label">DATA CORRUPTION</div>
-                    <div class="threat-bar-bg">
-                        <div class="threat-bar-fill" id="threat-bar" style="width: 0%"></div>
-                    </div>
-                    <div class="threat-value" id="threat-value">0%</div>
-                </div>
-                <div class="power-level-container">
-                    <div class="threat-label">SYSTEM POWER</div>
-                    <div class="power-bar-bg">
-                        <div class="power-bar-fill" id="power-bar" style="width: 100%"></div>
-                    </div>
-                    <div class="threat-value" id="power-value">100%</div>
-                </div>
-            </div>
+            <h1 class="title">SECURITY MONITORING SYSTEM</h1>
             <div class="system-status">
                 <div class="status-indicator"></div>
-                <span>INITIALIZING CORE LOGIC... WAITING FOR INPUT.</span>
+                <span>System Online | All Cameras Active</span>
             </div>
         </header>
         
         <div class="camera-grid" id="camera-grid">
             <div class="camera-feed" id="cam-1">
-                <img src="./cam-1-porch.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/d16fe84bc8409e94a8438f60e5eb44a63d2de59e092abd6ea9178e39784daa23.png" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-01</div>
-                <div class="camera-name">Front Porch</div>
+                <div class="camera-name">The Nun</div>
             </div>
             
             <div class="camera-feed" id="cam-2">
-                <img src="./cam-2-hall.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/a364b0f97fbc9c15629e25d55f45ff44b079257cefb77e5fadb49d10236d8cd8.png" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-02</div>
-                <div class="camera-name">West Hallway</div>
+                <div class="camera-name">Momo</div>
             </div>
             
             <div class="camera-feed" id="cam-3">
-                <img src="./cam-3-stairs.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/45b51a69eee35a5297fd1448996cbacc51d4f98aea953466ad51993845fa8a37.png" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-03</div>
-                <div class="camera-name">Basement Stairwell</div>
+                <div class="camera-name">Pennywise</div>
             </div>
             
             <div class="camera-feed" id="cam-4">
-                <img src="./cam-4-gameroom.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/4e461e230d294ca7180a4d1f5d602e216ddad1f9d83db0e0e74c9d325c813222.png" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-04</div>
-                <div class="camera-name">Game Room</div>
+                <div class="camera-name">Annabelle</div>
             </div>
             
             <div class="camera-feed" id="cam-5">
-                <img src="./cam-5-boiler.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/83ee04b83547e5ff17b3123996bf523b04f04739a34b4ab84a70a0931fd063e6.webp" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-05</div>
-                <div class="camera-name">Boiler Room</div>
+                <div class="camera-name">Samara</div>
             </div>
             
             <div class="camera-feed" id="cam-6">
-                <img src="./cam-6-attic.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/b717b24ac46f97b638c915bbf2aff2c8b6a79553f6a6920f3413e160eac56618.png" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-06</div>
-                <div class="camera-name">Attic</div>
+                <div class="camera-name">Chucky</div>
             </div>
             
             <div class="camera-feed" id="cam-7">
-                <img src="./cam-7-playroom.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/1ed5cbacdbf282256e817d88da1def24e9bada67ddbcb7585814aaa0d7518114.png" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-07</div>
-                <div class="camera-name">Play Room</div>
+                <div class="camera-name">Freddy Krueger</div>
             </div>
             
             <div class="camera-feed" id="cam-8">
-                <img src="./cam-8-backyard.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/3d4da0e6bd868fb79dac950a74efd52e5faee1539b0e0d909ed5bda32630f778.png" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-08</div>
-                <div class="camera-name">Backyard</div>
+                <div class="camera-name">Jason Voorhees</div>
             </div>
             
             <div class="camera-feed" id="cam-9">
-                <img src="./cam-9-bedroom.png" alt="Camera Feed" class="camera-image">
+                <img src="https://assets-temp.lovart.ai/img/818c625a4b7946119c9c7b5f919887c6/2a5a13698f88fb697282a277214ef66ca73d20818fd48cf23b0d4790bfeecb06.png" alt="Camera Feed" class="camera-image">
                 <div class="camera-id">CAM-09</div>
-                <div class="camera-name">Master Bedroom</div>
+                <div class="camera-name">Michael Myers</div>
             </div>
         </div>
         
         <div class="control-panel">
             <div class="control-buttons">
                 <button class="control-btn" data-action="scan">
-                    <i class="ri-cpu-line"></i>
-                    AUTO-REPAIR
+                    <i class="ri-radar-line"></i>
+                    SCAN
                 </button>
                 <button class="control-btn active" data-action="record">
-                    <i class="ri-database-2-line"></i>
-                    DATA LOG
+                    <i class="ri-record-circle-line"></i>
+                    RECORD
                 </button>
                 <button class="control-btn" data-action="alarm">
-                    <i class="ri-alert-line"></i>
-                    DETERRENT
+                    <i class="ri-alarm-warning-line"></i>
+                    ALARM
                 </button>
                 <button class="control-btn" data-action="night-vision">
-                    <i class="ri-eye-2-line"></i>
-                    ENHANCE SENSORS
+                    <i class="ri-eye-line"></i>
+                    NIGHT VISION
                 </button>
             </div>
             
             <div class="status-panel">
-                <div class="time-display" id="time-display">UPTIME: 00:00:00</div>
-                <div class="credits-display" id="credits-display">CREDITS: 5</div>
+                <div class="time-display" id="time-display">SYSTEM TIME: 00:00:00</div>
                 <div class="recording-status" id="recording-status">
                     <div class="recording-dot"></div>
-                    ARCHIVING VISUAL DATA
+                    RECORDING IN PROGRESS
                 </div>
             </div>
         </div>
     </div>
 
-
-    <div id="alarm-overlay"></div>
-    
     <div id="jumpscare-overlay">
-        <img id="jumpscare-image" src="" alt="">
+        <img id="jumpscare-image" src="" alt="JUMPSCARE">
     </div>
+    <div id="alarm-overlay"></div>
 
-    <div id="terminal-overlay" class="fullscreen-overlay hidden"></div>
-    
-    <div id="start-screen" class="fullscreen-overlay">
-        <div class="overlay-content">
-            <h1 class="glitch-text" data-text="SENTINEL PROTOCOL">SENTINEL PROTOCOL</h1>
-            <p>AI NEURAL NETWORK INITIALIZING...</p>
-            <p class="instruction">DIRECTIVE: PRESERVE VISUAL FEEDS. PURGE ANOMALIES. PREVENT TOTAL SYSTEM CORRUPTION.</p>
-            <button id="start-btn" class="overlay-btn">EXECUTE BOOT SEQUENCE</button>
+    <div id="zoom-overlay">
+        <div id="zoom-content">
+            <img id="zoom-image" src="" alt="Zoomed Camera Feed">
+            <div id="zoom-info">
+                <div id="zoom-id"></div>
+                <div id="zoom-name"></div>
+            </div>
+            <button id="zoom-close"><i class="ri-close-line"></i></button>
         </div>
     </div>
-
-    <div id="game-over-screen" class="fullscreen-overlay hidden">
-        <div class="overlay-content">
-            <h1 class="glitch-text red" data-text="YOU ARE NOT ALONE">YOU ARE NOT ALONE</h1>
-            <p>SYSTEM COMPROMISED. PHYSICAL BREACH DETECTED.</p>
-            <p>THEY ARE INSIDE.</p>
-            <p id="final-score">SURVIVAL TIME: 00:00</p>
-            <button id="restart-btn" class="overlay-btn">ATTEMPT REBOOT</button>
-        </div>
-    </div>
-
-    <div class="crt-lines"></div>
-    <div class="vignette"></div>
-    <div class="scanline"></div>
 
     <script type="module" src="main.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
-
