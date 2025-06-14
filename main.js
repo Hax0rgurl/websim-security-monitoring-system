@@ -41,6 +41,11 @@ function stopSound(name) {
 }
 
 function unlockAudio() {
+    if (audioContext.state === 'suspended') {
+        audioContext.resume();
+    }
+    document.body.removeEventListener('click', unlockAudio);
+    document.body.removeEventListener('keydown', unlockAudio);
 }
 
 // --- State ---
@@ -50,8 +55,6 @@ const state = {
     isRecording: true,
     isScanning: false,
     jumpscareTriggered: false,
-    cameraOriginalSrcs: [],
-    jumpscareTimerId: null,
 };
 
 // --- DOM Elements ---
@@ -64,12 +67,6 @@ const dom = {
     recordingStatus: document.getElementById('recording-status'),
     jumpscareOverlay: document.getElementById('jumpscare-overlay'),
     jumpscareImage: document.getElementById('jumpscare-image'),
-    alarmOverlay: document.getElementById('alarm-overlay'),
-    zoomOverlay: document.getElementById('zoom-overlay'),
-    zoomImage: document.getElementById('zoom-image'),
-    zoomId: document.getElementById('zoom-id'),
-    zoomName: document.getElementById('zoom-name'),
-    zoomClose: document.getElementById('zoom-close'),
 };
 
 // --- Event Handlers ---
@@ -77,7 +74,7 @@ function handleButtonClick(e) {
     const button = e.currentTarget;
     const action = button.dataset.action;
 
-    if (state.jumpscareTriggered || (action === 'scan' && state.isScanning)) return;
+    if (button.disabled || state.jumpscareTriggered) return;
 
     switch (action) {
         case 'scan':
@@ -97,7 +94,8 @@ function handleButtonClick(e) {
 
 async function handleScan(button) {
     state.isScanning = true;
-    button.classList.add('active', 'disabled');
+    button.classList.add('disabled');
+    button.disabled = true;
 
     for (const feed of dom.cameraFeeds) {
         if (state.jumpscareTriggered) break;
@@ -108,7 +106,8 @@ async function handleScan(button) {
     }
 
     state.isScanning = false;
-    button.classList.remove('active', 'disabled');
+    button.classList.remove('disabled');
+    button.disabled = false;
 }
 
 function handleRecord(button) {
@@ -135,53 +134,9 @@ function handleNightVision(button) {
     playSound('night-vision');
 }
 
-function handleCameraClick(feed) {
-    if (state.jumpscareTriggered || state.isScanning) return;
-
-    const img = feed.querySelector('.camera-image');
-    const camId = feed.querySelector('.camera-id').textContent;
-    const camName = feed.querySelector('.camera-name').textContent;
-
-    dom.zoomImage.src = img.src;
-    dom.zoomId.textContent = camId;
-    dom.zoomName.textContent = camName;
-    
-    dom.zoomOverlay.classList.add('active');
-}
-
-function closeZoom() {
-    dom.zoomOverlay.classList.remove('active');
-}
-
-function handleJumpscareClick() {
-    if (state.jumpscareTriggered) {
-        resetJumpscare();
-    }
-}
-
-// --- Core Logic ---
-function updateTime() {
-    const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-    dom.timeDisplay.textContent = `SYSTEM TIME: ${hours}:${minutes}:${seconds}`;
-}
-
-function startJumpscareTimer() {
-    if (state.jumpscareTimerId) {
-        clearTimeout(state.jumpscareTimerId);
-    }
-    // Set a random time between 20 and 40 seconds to make it less predictable
-    const randomTime = 20000 + Math.random() * 20000;
-    state.jumpscareTimerId = setTimeout(triggerJumpscare, randomTime);
-}
-
 function triggerJumpscare() {
     if (state.jumpscareTriggered) return;
     state.jumpscareTriggered = true;
-    clearTimeout(state.jumpscareTimerId);
-    state.jumpscareTimerId = null;
 
     // Stop all other sounds
     stopSound('alarm');
@@ -202,66 +157,17 @@ function triggerJumpscare() {
     });
 
     // Disable all controls
-    dom.buttons.forEach(btn => btn.classList.add('disabled'));
-    dom.body.classList.remove('alarm-active');
-}
-
-function resetJumpscare() {
-    state.jumpscareTriggered = false;
-
-    // Hide overlay and effects
-    dom.jumpscareOverlay.classList.remove('active');
-    dom.body.classList.remove('glitch');
-    stopSound('static-loop');
-    stopSound('jumpscare');
-
-    // Reset camera images
-    dom.cameraFeeds.forEach((feed, index) => {
-        const img = feed.querySelector('.camera-image');
-        img.src = state.cameraOriginalSrcs[index];
-    });
-
-    // Reset all controls and states to default
     dom.buttons.forEach(btn => {
-        btn.classList.remove('disabled');
-        const action = btn.dataset.action;
-        switch(action) {
-            case 'record':
-                state.isRecording = true;
-                btn.classList.add('active');
-                dom.recordingStatus.style.display = 'flex';
-                break;
-            case 'alarm':
-                state.isAlarmOn = false;
-                btn.classList.remove('active');
-                break;
-            case 'night-vision':
-                state.isNightVisionOn = false;
-                btn.classList.remove('active');
-                break;
-            case 'scan':
-                state.isScanning = false;
-                btn.classList.remove('active');
-                break;
-        }
+        btn.classList.add('disabled');
+        btn.disabled = true;
     });
-    
-    dom.body.classList.remove('alarm-active', 'night-vision');
-    
-    // Restart the timer
-    startJumpscareTimer();
+    dom.body.classList.remove('alarm-active');
 }
 
 // --- Initialization ---
 function init() {
     // Load sounds
     Object.entries(soundFiles).forEach(([name, url]) => loadSound(name, url));
-
-    // Store original camera sources
-    dom.cameraFeeds.forEach(feed => {
-        const img = feed.querySelector('.camera-image');
-        state.cameraOriginalSrcs.push(img.src);
-    });
 
     // Unlock audio on first user interaction
     document.body.addEventListener('click', unlockAudio, { once: true });
@@ -270,27 +176,12 @@ function init() {
     // Set up button listeners
     dom.buttons.forEach(button => button.addEventListener('click', handleButtonClick));
 
-    // Set up camera feed click listeners
-    dom.cameraFeeds.forEach(feed => feed.addEventListener('click', () => handleCameraClick(feed)));
-
-    // Set up zoom close listener
-    dom.zoomClose.addEventListener('click', closeZoom);
-    dom.zoomOverlay.addEventListener('click', (e) => {
-        // Close if clicking on the background overlay itself
-        if (e.target === dom.zoomOverlay) {
-            closeZoom();
-        }
-    });
-
-    // Set up jumpscare close listener
-    dom.jumpscareOverlay.addEventListener('click', handleJumpscareClick);
-
     // Start time display
     setInterval(updateTime, 1000);
     updateTime();
     
     // Set the jumpscare timer
-    startJumpscareTimer();
+    setTimeout(triggerJumpscare, 20000);
 }
 
 document.addEventListener('DOMContentLoaded', init);

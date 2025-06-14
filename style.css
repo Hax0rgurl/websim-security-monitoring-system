@@ -161,13 +161,14 @@ header {
     align-items: center;
     justify-content: center;
     width: 23%;
+    min-height: 44px;
 }
 
 .control-btn i {
     margin-right: 8px;
 }
 
-.control-btn:hover {
+.control-btn:hover:not(.disabled) {
     background-color: #333;
     border-color: #ff0000;
 }
@@ -176,6 +177,10 @@ header {
     background-color: #ff0000;
     color: #fff;
     border-color: #ff0000;
+}
+
+.control-btn.active:hover {
+    background-color: #cc0000;
 }
 
 .control-btn.disabled {
@@ -225,13 +230,16 @@ body.night-vision .recording-status {
 body.night-vision .camera-image {
     filter: grayscale(100%) brightness(80%) sepia(100%) hue-rotate(50deg) saturate(200%) contrast(150%);
 }
-body.night-vision .control-btn:hover {
+body.night-vision .control-btn:hover:not(.disabled) {
     border-color: #00ff41;
 }
 body.night-vision .control-btn.active {
     background-color: #00ff41;
     color: #000;
     border-color: #00ff41;
+}
+body.night-vision .control-btn.active:hover {
+    background-color: #00cc34;
 }
 
 /* Alarm */
@@ -277,77 +285,6 @@ body.alarm-active #alarm-overlay {
     object-fit: cover;
 }
 
-/* Zoom Overlay */
-#zoom-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.85);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 8000;
-    padding: 20px;
-}
-#zoom-overlay.active {
-    display: flex;
-}
-#zoom-content {
-    position: relative;
-    max-width: 90vw;
-    max-height: 90vh;
-    border: 2px solid #ff0000;
-    background: #000;
-    display: flex;
-}
-#zoom-image {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-width: 100%;
-    max-height: calc(90vh - 40px);
-    object-fit: contain;
-}
-#zoom-info {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: rgba(0, 0, 0, 0.7);
-    color: #fff;
-    padding: 10px 15px;
-    display: flex;
-    justify-content: space-between;
-}
-#zoom-id {
-    color: #ff0000;
-    font-weight: bold;
-}
-#zoom-close {
-    position: absolute;
-    top: -15px;
-    right: -15px;
-    background: #ff0000;
-    color: #fff;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    width: 30px;
-    height: 30px;
-    font-size: 20px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    padding: 0;
-}
-
-body.night-vision #zoom-content { border-color: #00ff41; }
-body.night-vision #zoom-id { color: #00ff41; }
-body.night-vision #zoom-close { background: #00ff41; color: #000; }
-
 /* Glitch Effect */
 body.glitch {
     animation: glitch-anim 1s infinite;
@@ -362,41 +299,42 @@ body.glitch {
   100% { transform: translate(0); }
 }
 
-/* Responsive Design */
-@media (max-width: 1200px) {
-    body {
-        padding: 20px 15px;
-    }
-}
-
+/* --- Responsive Design --- */
 @media (max-width: 992px) {
     .camera-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     body {
-        padding: 15px 10px;
+        padding: 10px;
     }
+
     header {
         flex-direction: column;
         gap: 15px;
         text-align: center;
     }
+    
     .title {
-        font-size: 28px;
+        font-size: 24px;
     }
+
     .camera-grid {
         grid-template-columns: 1fr;
     }
+
     .control-buttons {
         flex-wrap: wrap;
         gap: 10px;
     }
+
     .control-btn {
         width: calc(50% - 5px);
+        flex-grow: 1;
     }
+
     .status-panel {
         flex-direction: column;
         align-items: center;
@@ -405,21 +343,15 @@ body.glitch {
 }
 
 @media (max-width: 480px) {
-    .title {
-        font-size: 24px;
-    }
-    .control-buttons {
-        flex-direction: column;
-        gap: 10px;
-    }
     .control-btn {
         width: 100%;
     }
-    #zoom-close {
-        width: 35px;
-        height: 35px;
-        font-size: 24px;
-        top: -17px;
-        right: -17px;
+    
+    .title {
+        font-size: 20px;
+    }
+    
+    .system-status span {
+        font-size: 12px;
     }
 }
