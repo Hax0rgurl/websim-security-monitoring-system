@@ -134,6 +134,14 @@ function handleNightVision(button) {
     playSound('night-vision');
 }
 
+function updateTime() {
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    dom.timeDisplay.textContent = `SYSTEM TIME: ${hours}:${minutes}:${seconds}`;
+}
+
 function triggerJumpscare() {
     if (state.jumpscareTriggered) return;
     state.jumpscareTriggered = true;
