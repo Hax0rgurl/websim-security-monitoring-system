@@ -6,8 +6,6 @@ const soundFiles = {
     'night-vision': './night-vision.mp3',
     'scan': './scan.mp3',
     'alarm': './alarm.mp3',
-    'jumpscare': './jumpscare.mp3',
-    'static-loop': './static-loop.mp3'
 };
 
 async function loadSound(name, url) {
@@ -54,7 +52,6 @@ const state = {
     isAlarmOn: false,
     isRecording: true,
     isScanning: false,
-    jumpscareTriggered: false,
 };
 
 // --- DOM Elements ---
@@ -65,8 +62,6 @@ const dom = {
     cameraGrid: document.getElementById('camera-grid'),
     cameraFeeds: document.querySelectorAll('.camera-feed'),
     recordingStatus: document.getElementById('recording-status'),
-    jumpscareOverlay: document.getElementById('jumpscare-overlay'),
-    jumpscareImage: document.getElementById('jumpscare-image'),
 };
 
 // --- Event Handlers ---
@@ -74,7 +69,7 @@ function handleButtonClick(e) {
     const button = e.currentTarget;
     const action = button.dataset.action;
 
-    if (button.disabled || state.jumpscareTriggered) return;
+    if (button.disabled) return;
 
     switch (action) {
         case 'scan':
@@ -98,7 +93,6 @@ async function handleScan(button) {
     button.disabled = true;
 
     for (const feed of dom.cameraFeeds) {
-        if (state.jumpscareTriggered) break;
         feed.classList.add('scanning');
         playSound('scan');
         await new Promise(resolve => setTimeout(resolve, 300));
@@ -187,9 +181,6 @@ function init() {
     // Start time display
     setInterval(updateTime, 1000);
     updateTime();
-    
-    // Set the jumpscare timer
-    setTimeout(triggerJumpscare, 20000);
 }
 
 document.addEventListener('DOMContentLoaded', init);
