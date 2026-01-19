@@ -66,6 +66,18 @@ const state = {
     isBlackout: false
 };
 
+const scaryGifMap = {
+    'cam-1': '/MICHAEL MYERS AT FRONT DOOR W FLOWERS (2).gif',
+    'cam-2': '/TERRIFYER ART THE CLOWN (1).gif',
+    'cam-3': '/THE NUN.gif',
+    'cam-4': '/JIGSAW.gif',
+    'cam-5': '/PINHEAD.gif',
+    'cam-6': '/GIRL FROM GRUDGE (2).gif',
+    'cam-7': '/RONALD MC DONALD.gif',
+    'cam-8': '/BLACK EYED CHILDREN IN A  GROUP.gif',
+    'cam-9': '/WEIRD GUY DANCING (2).gif'
+};
+
 // --- DOM Elements ---
 const dom = {
     body: document.body,
@@ -482,10 +494,8 @@ function gameLoop() {
     // If alarm is on, chance to clear manifestations
     if (state.isAlarmOn) {
         document.querySelectorAll('.manifestation').forEach(feed => {
-            if (Math.random() < 0.1) { // 10% chance per tick to clear
-                feed.classList.remove('manifestation');
-                feed.style.borderColor = '';
-                feed.style.boxShadow = '';
+            if (Math.random() < 0.2) { // Increased to 20% chance to clear if alarm is on
+                restoreCamera(feed);
                 playSound('scan');
                 updateSystemStatus();
             }
@@ -609,11 +619,21 @@ function spawnThreat() {
         playSound('scan'); // subtle cue
     } else {
         // 20% chance: Manifestation (Needs Alarm)
-        target.classList.add('manifestation');
-        // Change image to something scary temporarily
-        // Use a scary gif that isn't the main jumpscare one, or just filter existing
-        img.style.filter = "invert(1) contrast(200%)";
-        playSound('scan'); // alert sound
+        // Brief static burst before showing the monster
+        img.src = './tv-static.png';
+        target.classList.add('signal-lost-brief'); // Temporary class
+        
+        setTimeout(() => {
+            if (target.classList.contains('signal-lost-brief')) {
+                target.classList.remove('signal-lost-brief');
+                target.classList.add('manifestation');
+                if (scaryGifMap[target.id]) {
+                    img.src = scaryGifMap[target.id];
+                }
+                img.style.filter = ""; // Ensure normal filter
+                playSound('scan'); 
+            }
+        }, 300); // 300ms of static before monster reveal
     }
     
     updateSystemStatus();
@@ -621,12 +641,17 @@ function spawnThreat() {
 
 function restoreCamera(feed) {
     const img = feed.querySelector('.camera-image');
+    // Always revert to original static image (the safe room)
     if (state.originalImages.has(feed.id)) {
         img.src = state.originalImages.get(feed.id);
-        img.style.filter = ""; // Clear any manifestation filters
+        img.style.filter = ""; 
+        
+        // Remove all bad classes
         feed.classList.remove('signal-lost');
         feed.classList.remove('dark-anomaly');
         feed.classList.remove('manifestation');
+        feed.classList.remove('signal-lost-brief');
+        
         feed.style.borderColor = '';
         feed.style.boxShadow = '';
     }
