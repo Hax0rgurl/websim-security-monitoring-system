@@ -6,6 +6,7 @@ const soundFiles = {
     'night-vision': './night-vision.mp3',
     'scan': './scan.mp3',
     'alarm': './alarm.mp3',
+    'static-loop': './static-loop.mp3'
 };
 
 async function loadSound(name, url) {
@@ -136,35 +137,7 @@ function updateTime() {
     dom.timeDisplay.textContent = `SYSTEM TIME: ${hours}:${minutes}:${seconds}`;
 }
 
-function triggerJumpscare() {
-    if (state.jumpscareTriggered) return;
-    state.jumpscareTriggered = true;
 
-    // Stop all other sounds
-    stopSound('alarm');
-    stopSound('night-vision');
-    stopSound('scan');
-    
-    playSound('jumpscare');
-    setTimeout(() => playSound('static-loop', true), 1000);
-
-    dom.jumpscareImage.src = 'jumpscare-samara.png';
-    dom.jumpscareOverlay.classList.add('active');
-    dom.body.classList.add('glitch');
-
-    // Turn other cameras to static
-    dom.cameraFeeds.forEach(feed => {
-        const img = feed.querySelector('.camera-image');
-        img.src = 'tv-static.png';
-    });
-
-    // Disable all controls
-    dom.buttons.forEach(btn => {
-        btn.classList.add('disabled');
-        btn.disabled = true;
-    });
-    dom.body.classList.remove('alarm-active');
-}
 
 // --- Initialization ---
 function init() {
@@ -181,6 +154,7 @@ function init() {
     // Start time display
     setInterval(updateTime, 1000);
     updateTime();
+    
 }
 
 document.addEventListener('DOMContentLoaded', init);
