@@ -3,6 +3,12 @@ import { dom } from './dom.js';
 import { playSound, stopSound, initAudio, updateAmbianceVolume } from './audio.js';
 import * as ui from './ui.js';
 
+const room = new WebsimSocket();
+
+export async function initNetwork() {
+    await room.initialize();
+}
+
 let shakeTimeout = null;
 
 export function handleButtonClick(e) {
@@ -316,17 +322,34 @@ export async function gameOver() {
     await new Promise(r => setTimeout(r, 1000));
 
     dom.gameOverScreen.classList.remove('hidden');
+    
+    const survivalTimeStr = `${Math.floor(state.elapsedTime / 60).toString().padStart(2, '0')}:${(state.elapsedTime % 60).toString().padStart(2, '0')}`;
+    
     dom.gameOverScreen.innerHTML = `
         <div class="overlay-content">
             <h1 class="glitch-text red" data-text="THEY FOUND YOU">THEY FOUND YOU</h1>
             <p>SIGNAL TRACED TO SOURCE.</p>
             <p id="final-score" style="color: white; font-family: monospace; font-size: 20px; margin: 20px 0;">
-                SURVIVAL TIME: ${Math.floor(state.elapsedTime / 60).toString().padStart(2, '0')}:${(state.elapsedTime % 60).toString().padStart(2, '0')}
+                SURVIVAL TIME: ${survivalTimeStr}
             </p>
-            <div style="display:flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+            
+            <div style="display:flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
                 <button id="restart-btn-end" class="overlay-btn">ACCEPT FATE</button>
-                <button id="replay-btn" class="overlay-btn" style="border-color: #00ffff; color: #00ffff;">WATCH BLACKBOX</button>
+                <button id="download-btn" class="overlay-btn" style="border-color: #888; color: #aaa;">
+                    <i class="ri-download-line"></i> DOWNLOAD LOG
+                </button>
+                <button id="upload-btn" class="overlay-btn" style="border-color: #00ffff; color: #00ffff;">
+                    <i class="ri-upload-cloud-line"></i> POST TO GALLERY
+                </button>
             </div>
+
+            <div class="gallery-section">
+                <div class="gallery-title">COMMUNITY BLACKBOX ARCHIVE</div>
+                <div id="gallery-list" class="gallery-container">
+                    <div style="padding: 10px; color: #444; text-align: center;">Loading archive...</div>
+                </div>
+            </div>
+
             <button id="donate-btn" class="overlay-btn" style="margin-top: 20px; border-color: #ffd700; color: #ffd700; font-size: 14px; padding: 10px 20px;">
                 <i class="ri-cup-line"></i> DONATE CREDITS
             </button>
@@ -334,7 +357,41 @@ export async function gameOver() {
     `;
 
     document.getElementById('restart-btn-end').addEventListener('click', () => location.reload());
-    document.getElementById('replay-btn').addEventListener('click', startReplay);
+    
+    document.getElementById('download-btn').addEventListener('click', () => {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state.recordingTape));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", `sentinel_blackbox_${Date.now()}.json`);
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    });
+
+    const uploadBtn = document.getElementById('upload-btn');
+    uploadBtn.addEventListener('click', async () => {
+        if (uploadBtn.disabled) return;
+        uploadBtn.disabled = true;
+        uploadBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> UPLOADING...';
+        
+        try {
+            await room.collection('blackbox_replay').create({
+                survival_time: survivalTimeStr,
+                tape_data: state.recordingTape,
+                elapsed_seconds: state.elapsedTime
+            });
+            uploadBtn.innerHTML = '<i class="ri-check-line"></i> UPLOADED';
+            uploadBtn.style.borderColor = '#00ff00';
+            uploadBtn.style.color = '#00ff00';
+            loadGallery();
+        } catch (e) {
+            console.error(e);
+            uploadBtn.innerHTML = '<i class="ri-error-warning-line"></i> ERROR';
+            uploadBtn.style.borderColor = '#ff0000';
+            uploadBtn.style.color = '#ff0000';
+        }
+    });
+
     document.getElementById('donate-btn').addEventListener('click', () => {
         window.websim.postComment({
             content: "Supporting the Sentinel AI Core development.",
@@ -343,6 +400,57 @@ export async function gameOver() {
     });
     
     stopSound('alarm');
+    loadGallery();
+}
+
+async function loadGallery() {
+    const listContainer = document.getElementById('gallery-list');
+    if (!listContainer) return;
+
+    try {
+        const records = await room.collection('blackbox_replay').getList();
+        // Sort by survival time (seconds) descending if possible, or just date
+        // Note: getList returns newest first.
+        
+        if (records.length === 0) {
+            listContainer.innerHTML = '<div style="padding: 10px; color: #444; text-align: center;">NO RECORDS FOUND</div>';
+            return;
+        }
+
+        listContainer.innerHTML = '';
+        
+        records.forEach(record => {
+            const item = document.createElement('div');
+            item.className = 'gallery-item';
+            
+            const username = record.username || 'Unknown Sentinel';
+            const time = record.survival_time || '00:00';
+            const date = new Date(record.created_at).toLocaleDateString();
+            
+            item.innerHTML = `
+                <div class="gallery-info">
+                    <div class="gallery-user">${username}</div>
+                    <div class="gallery-time">SURVIVED: ${time} | ${date}</div>
+                </div>
+                <button class="play-replay-btn" data-id="${record.id}">
+                    <i class="ri-play-line"></i> VIEW
+                </button>
+            `;
+            
+            const btn = item.querySelector('.play-replay-btn');
+            btn.addEventListener('click', () => {
+                if (record.tape_data) {
+                    startReplay(record.tape_data);
+                }
+            });
+            
+            listContainer.appendChild(item);
+        });
+
+    } catch (e) {
+        console.error("Gallery load error", e);
+        listContainer.innerHTML = '<div style="padding: 10px; color: #444; text-align: center;">CONNECTION ERROR</div>';
+    }
 }
 
 function spawnThreat() {
@@ -482,8 +590,9 @@ function recordFrame() {
     }
 }
 
-async function startReplay() {
-    if (state.recordingTape.length === 0) return;
+async function startReplay(tapeData) {
+    const tape = tapeData || state.recordingTape;
+    if (!tape || tape.length === 0) return;
     
     dom.gameOverScreen.classList.add('hidden');
     
@@ -493,20 +602,38 @@ async function startReplay() {
     replayIndicator.innerHTML = '<span class="blink">●</span> PLAYING BLACKBOX DATA';
     document.body.appendChild(replayIndicator);
     
+    // Add skip button
+    const skipBtn = document.createElement('button');
+    skipBtn.innerText = 'EXIT REPLAY';
+    skipBtn.style.cssText = 'position: fixed; bottom: 20px; right: 20px; z-index: 10001; background: #000; color: #fff; border: 1px solid #fff; padding: 10px; cursor: pointer; font-family: monospace;';
+    skipBtn.onclick = () => {
+        dom.gameOverScreen.classList.remove('hidden');
+        if(replayIndicator) replayIndicator.remove();
+        if(skipBtn) skipBtn.remove();
+        style.remove();
+        // Force break loop in next iteration check
+        tape.length = 0; // destructive for local variable only in this context if we were iterating differently, but for loop will continue unless we flag.
+        // Actually, we need a flag.
+        window.stopReplay = true;
+    };
+    document.body.appendChild(skipBtn);
+    window.stopReplay = false;
+    
     const style = document.createElement('style');
     style.innerHTML = '@keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } } .blink { animation: blink 1s infinite; color: red; }';
     document.head.appendChild(style);
 
-    for (const frame of state.recordingTape) {
-        if (!dom.gameOverScreen.classList.contains('hidden')) break; 
+    for (const frame of tape) {
+        if (!dom.gameOverScreen.classList.contains('hidden') || window.stopReplay) break; 
         
         applyFrame(frame);
-        await new Promise(r => setTimeout(r, 250)); 
+        await new Promise(r => setTimeout(r, 200)); // Slightly faster replay
     }
     
     await new Promise(r => setTimeout(r, 1000));
 
     if(replayIndicator) replayIndicator.remove();
+    if(skipBtn) skipBtn.remove();
     style.remove();
     dom.gameOverScreen.classList.remove('hidden');
 }

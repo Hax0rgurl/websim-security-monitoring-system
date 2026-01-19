@@ -1,13 +1,16 @@
 import { initDom, dom } from './dom.js';
 import { loadSounds } from './audio.js';
-import { startGame, handleButtonClick, storeOriginalImages } from './gameplay.js';
+import { startGame, handleButtonClick, storeOriginalImages, initNetwork } from './gameplay.js';
 
-function init() {
+async function init() {
     // Initialize DOM references
     initDom();
 
     // Load sounds
     loadSounds();
+
+    // Initialize Network
+    await initNetwork();
     
     // UI Event Listeners
     if (dom.startBtn) dom.startBtn.addEventListener('click', startGame);
