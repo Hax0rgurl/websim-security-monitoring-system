@@ -53,6 +53,7 @@ const state = {
     isAlarmOn: false,
     isRecording: true,
     isScanning: false,
+    originalImages: new Map(), // Stores camera ID -> Image URL
 };
 
 // --- DOM Elements ---
@@ -63,6 +64,8 @@ const dom = {
     cameraGrid: document.getElementById('camera-grid'),
     cameraFeeds: document.querySelectorAll('.camera-feed'),
     recordingStatus: document.getElementById('recording-status'),
+    systemStatusText: document.querySelector('.system-status span'),
+    statusIndicator: document.querySelector('.status-indicator'),
 };
 
 // --- Event Handlers ---
@@ -93,11 +96,24 @@ async function handleScan(button) {
     button.classList.add('disabled');
     button.disabled = true;
 
+    // Scan fixes all cameras
+    let fixedCount = 0;
     for (const feed of dom.cameraFeeds) {
         feed.classList.add('scanning');
         playSound('scan');
-        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        // Chance to fix this camera if it's broken
+        if (feed.classList.contains('signal-lost')) {
+            restoreCamera(feed);
+            fixedCount++;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 200));
         feed.classList.remove('scanning');
+    }
+
+    if (fixedCount > 0) {
+        updateSystemStatus();
     }
 
     state.isScanning = false;
@@ -137,7 +153,98 @@ function updateTime() {
     dom.timeDisplay.textContent = `SYSTEM TIME: ${hours}:${minutes}:${seconds}`;
 }
 
+// --- Gameplay Mechanics ---
 
+function storeOriginalImages() {
+    dom.cameraFeeds.forEach(feed => {
+        const img = feed.querySelector('.camera-image');
+        state.originalImages.set(feed.id, img.src);
+        
+        // Add click listener to fix camera
+        feed.addEventListener('click', () => {
+            if (feed.classList.contains('signal-lost')) {
+                restoreCamera(feed);
+                playSound('scan');
+                updateSystemStatus();
+            }
+        });
+    });
+}
+
+function breakRandomCamera() {
+    if (state.isScanning || Math.random() > 0.7) return; // 30% chance to break if not scanning
+
+    const activeFeeds = Array.from(dom.cameraFeeds).filter(feed => !feed.classList.contains('signal-lost'));
+    
+    if (activeFeeds.length === 0) return;
+
+    const randomFeed = activeFeeds[Math.floor(Math.random() * activeFeeds.length)];
+    const img = randomFeed.querySelector('.camera-image');
+    
+    img.src = './tv-static.png';
+    randomFeed.classList.add('signal-lost');
+    
+    // Play short static burst
+    playSound('scan'); // Using scan beep as a "glitch" sound for now
+    
+    updateSystemStatus();
+}
+
+function restoreCamera(feed) {
+    const img = feed.querySelector('.camera-image');
+    if (state.originalImages.has(feed.id)) {
+        img.src = state.originalImages.get(feed.id);
+        feed.classList.remove('signal-lost');
+    }
+}
+
+function updateSystemStatus() {
+    const total = dom.cameraFeeds.length;
+    const broken = document.querySelectorAll('.signal-lost').length;
+    
+    if (broken === 0) {
+        dom.systemStatusText.textContent = "System Online | All Cameras Active";
+        dom.systemStatusText.style.color = "#e0e0e0";
+        dom.statusIndicator.style.backgroundColor = "#00ff00";
+    } else if (broken < 3) {
+        dom.systemStatusText.textContent = `WARNING: ${broken} Camera(s) Signal Lost`;
+        dom.systemStatusText.style.color = "#ffff00";
+        dom.statusIndicator.style.backgroundColor = "#ffff00";
+    } else {
+        dom.systemStatusText.textContent = "CRITICAL: Multiple Signal Failures";
+        dom.systemStatusText.style.color = "#ff0000";
+        dom.statusIndicator.style.backgroundColor = "#ff0000";
+    }
+}
+
+function startAmbience() {
+    // Play static loop at low volume once interaction happens
+    // Note: This relies on playSound logic which handles context resumption
+    const source = audioContext.createBufferSource();
+    if (audioBuffers['static-loop']) {
+        source.buffer = audioBuffers['static-loop'];
+        source.loop = true;
+        const gainNode = audioContext.createGain();
+        gainNode.gain.value = 0.05; // Very low volume
+        source.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        source.start(0);
+        audioSources['ambience'] = source;
+    }
+}
+
+// Override unlockAudio to include ambience start
+const originalUnlock = unlockAudio;
+function newUnlockAudio() {
+    if (audioContext.state === 'suspended') {
+        audioContext.resume().then(() => {
+            // Wait a moment for buffers to load if they haven't
+            setTimeout(startAmbience, 1000);
+        });
+    }
+    document.body.removeEventListener('click', newUnlockAudio);
+    document.body.removeEventListener('keydown', newUnlockAudio);
+}
 
 // --- Initialization ---
 function init() {
@@ -145,11 +252,15 @@ function init() {
     Object.entries(soundFiles).forEach(([name, url]) => loadSound(name, url));
 
     // Unlock audio on first user interaction
-    document.body.addEventListener('click', unlockAudio, { once: true });
-    document.body.addEventListener('keydown', unlockAudio, { once: true });
+    document.body.addEventListener('click', newUnlockAudio, { once: true });
+    document.body.addEventListener('keydown', newUnlockAudio, { once: true });
     
     // Set up button listeners
     dom.buttons.forEach(button => button.addEventListener('click', handleButtonClick));
+
+    // Setup Game State
+    storeOriginalImages();
+    setInterval(breakRandomCamera, 5000); // Try to break a camera every 5 seconds
 
     // Start time display
     setInterval(updateTime, 1000);

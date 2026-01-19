@@ -99,6 +99,18 @@ header {
 .camera-feed:hover {
     border-color: #ff0000;
     box-shadow: 0 0 15px rgba(255, 0, 0, 0.3);
+    cursor: pointer;
+}
+
+.camera-feed.signal-lost {
+    border-color: #555;
+    animation: static-pulse 0.2s infinite;
+}
+
+@keyframes static-pulse {
+    0% { opacity: 0.8; }
+    50% { opacity: 1; }
+    100% { opacity: 0.9; }
 }
 
 .camera-image {
@@ -297,6 +309,37 @@ body.glitch {
   60% { transform: translate(5px, 5px); }
   80% { transform: translate(5px, -5px); }
   100% { transform: translate(0); }
+}
+
+/* --- CRT Effects --- */
+.crt-lines {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.25) 50%
+    );
+    background-size: 100% 4px;
+    z-index: 8000;
+    pointer-events: none;
+}
+
+.vignette {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: radial-gradient(
+        circle, 
+        rgba(0,0,0,0) 60%, 
+        rgba(0,0,0,0.6) 100%
+    );
+    z-index: 8001;
+    pointer-events: none;
 }
 
 /* --- Responsive Design --- */
