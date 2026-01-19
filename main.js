@@ -6,7 +6,8 @@ const soundFiles = {
     'night-vision': './night-vision.mp3',
     'scan': './scan.mp3',
     'alarm': './alarm.mp3',
-    'static-loop': './static-loop.mp3'
+    'static-loop': './static-loop.mp3',
+    'jumpscare': './jumpscare.mp3'
 };
 
 async function loadSound(name, url) {
@@ -79,6 +80,9 @@ const dom = {
     startBtn: document.getElementById('start-btn'),
     restartBtn: document.getElementById('restart-btn'),
     finalScore: document.getElementById('final-score'),
+    terminalOverlay: document.getElementById('terminal-overlay'),
+    jumpscareOverlay: document.getElementById('jumpscare-overlay'),
+    jumpscareImage: document.getElementById('jumpscare-image')
 };
 
 // --- Event Handlers ---
@@ -183,14 +187,17 @@ function startGame() {
     // Reset Cameras
     dom.cameraFeeds.forEach(feed => {
         feed.classList.remove('signal-lost');
+        feed.style.borderColor = ''; // Reset border
         restoreCamera(feed);
     });
     
     // Reset UI
     dom.startScreen.classList.add('hidden');
     dom.gameOverScreen.classList.add('hidden');
+    dom.terminalOverlay.classList.add('hidden');
     dom.body.classList.remove('glitch');
     dom.body.classList.remove('alarm-active');
+    dom.body.classList.remove('shake-screen');
     updateThreatUI();
     updateSystemStatus();
     
@@ -203,24 +210,117 @@ function startGame() {
     state.loopId = setInterval(gameLoop, 1000);
 }
 
-function gameOver() {
+const TERMINAL_LINES = [
+    "CRITICAL ERROR: SYSTEM BREACH DETECTED",
+    "ATTEMPTING TO REROUTE POWER...",
+    "ACCESS DENIED.",
+    "ACCESS DENIED.",
+    "ACCESS DENIED.",
+    "INITIATING EMERGENCY SHUTDOWN...",
+    "ERROR: SHUTDOWN FAILED",
+    "THREAT LEVEL: CRITICAL",
+    "KERNEL PANIC - NOT SYNCING: VFS: UNABLE TO MOUNT ROOT FS",
+    "X77_AB44 // CORRUPTION DETECTED AT MEMORY ADDRESS 0x0000F4",
+    "OVERRIDE COMMAND... FAILED",
+    "SIGNAL LOST ON CAM_01",
+    "SIGNAL LOST ON CAM_02",
+    "SIGNAL LOST ON CAM_03",
+    "ENTITY TRACKING FAILED",
+    "BIO-SIGNATURE DETECTED INSIDE PERIMETER",
+    "THEY ARE HERE.",
+    "CONNECTION TERMINATED."
+];
+
+async function playTerminalSequence() {
+    dom.terminalOverlay.classList.remove('hidden');
+    dom.terminalOverlay.innerHTML = '';
+    
+    const generateHex = () => Array(8).fill(0).map(()=>Math.floor(Math.random()*16).toString(16)).join('').toUpperCase();
+
+    const totalLines = 40;
+    for(let i=0; i<totalLines; i++) {
+        const line = document.createElement('div');
+        line.className = 'terminal-line';
+        
+        if (i < TERMINAL_LINES.length && Math.random() > 0.5) {
+             line.textContent = `> ${TERMINAL_LINES[i % TERMINAL_LINES.length]}`;
+        } else {
+             line.textContent = `0x${generateHex()}  0x${generateHex()}  ERROR  [${Math.random().toFixed(5)}]`;
+        }
+        
+        dom.terminalOverlay.appendChild(line);
+        dom.terminalOverlay.scrollTop = dom.terminalOverlay.scrollHeight;
+        
+        // Jumpscare in the middle of the logs
+        if (i === 25) {
+            flashScaryImage();
+            playSound('jumpscare');
+        }
+
+        // Variable speed
+        await new Promise(r => setTimeout(r, Math.random() * 40 + 10));
+    }
+}
+
+function flashScaryImage() {
+    const scaryGifs = [
+        '/THE NUN.gif',
+        '/GIRL FROM GRUDGE (2).gif',
+        '/TERRIFYER ART THE CLOWN (1).gif',
+        '/PINHEAD.gif'
+    ];
+    dom.jumpscareImage.src = scaryGifs[Math.floor(Math.random() * scaryGifs.length)];
+    dom.jumpscareOverlay.classList.add('active');
+    
+    setTimeout(() => {
+        dom.jumpscareOverlay.classList.remove('active');
+    }, 400);
+}
+
+async function gameOver() {
     state.gameActive = false;
     clearInterval(state.loopId);
     
-    // Visuals
+    // 1. Initial Alarm Phase
+    dom.body.classList.add('alarm-active');
+    playSound('alarm', true);
+    
+    // 2. Camera Failure Cascade
+    dom.body.classList.add('shake-screen');
+    
+    const feeds = Array.from(dom.cameraFeeds);
+    // Shuffle feeds for random shutdown order
+    feeds.sort(() => Math.random() - 0.5);
+    
+    for (const feed of feeds) {
+        const img = feed.querySelector('.camera-image');
+        img.src = './tv-static.png';
+        feed.classList.add('signal-lost');
+        feed.style.borderColor = 'red';
+        playSound('scan'); // static burst
+        await new Promise(r => setTimeout(r, 150)); // Fast cascade
+    }
+    
+    await new Promise(r => setTimeout(r, 500));
+    
+    // 3. Terminal/System Crash Sequence
+    await playTerminalSequence();
+    
+    // 4. Final State
+    stopSound('alarm');
+    stopSound('ambience'); 
+    stopSound('static-loop'); 
+    
+    dom.body.classList.remove('shake-screen');
+    dom.terminalOverlay.classList.add('hidden');
+    
     dom.body.classList.add('glitch');
-    dom.body.classList.add('alarm-active'); // Red tint
     dom.gameOverScreen.classList.remove('hidden');
     
     // Update Score
     const minutes = Math.floor(state.elapsedTime / 60).toString().padStart(2, '0');
     const seconds = (state.elapsedTime % 60).toString().padStart(2, '0');
     dom.finalScore.textContent = `TIME SURVIVED: ${minutes}:${seconds}`;
-    
-    // Audio
-    playSound('jumpscare'); // System crash sound
-    stopSound('static-loop');
-    stopSound('alarm');
 }
 
 function gameLoop() {
