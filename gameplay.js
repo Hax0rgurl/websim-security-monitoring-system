@@ -3,6 +3,8 @@ import { dom } from './dom.js';
 import { playSound, stopSound, initAudio, updateAmbianceVolume } from './audio.js';
 import * as ui from './ui.js';
 
+let shakeTimeout = null;
+
 export function handleButtonClick(e) {
     const button = e.currentTarget;
     const action = button.dataset.action;
@@ -141,6 +143,7 @@ export function startGame() {
     
     // Start Loops
     if (state.loopId) clearInterval(state.loopId);
+    if (shakeTimeout) clearTimeout(shakeTimeout);
     state.loopId = setInterval(gameLoop, 500); 
 }
 
@@ -259,6 +262,11 @@ export async function gameOver() {
     dom.body.classList.add('alarm-active');
     playSound('alarm', true);
     dom.body.classList.add('shake-screen');
+
+    // Stop shaking after 10 seconds
+    shakeTimeout = setTimeout(() => {
+        dom.body.classList.remove('shake-screen');
+    }, 10000);
 
     // 2. RAPID JUMPSCARES & CAMERA DEATH
     const feeds = Array.from(dom.cameraFeeds);
