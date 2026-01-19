@@ -173,7 +173,7 @@ function updateTime() {
     const minutes = Math.floor(state.elapsedTime / 60).toString().padStart(2, '0');
     const seconds = (state.elapsedTime % 60).toString().padStart(2, '0');
     
-    dom.timeDisplay.textContent = `TIME SURVIVED: ${minutes}:${seconds}`;
+    dom.timeDisplay.textContent = `UPTIME: ${minutes}:${seconds}`;
 }
 
 // --- Gameplay Mechanics ---
@@ -211,24 +211,21 @@ function startGame() {
 }
 
 const TERMINAL_LINES = [
-    "CRITICAL ERROR: SYSTEM BREACH DETECTED",
-    "ATTEMPTING TO REROUTE POWER...",
-    "ACCESS DENIED.",
-    "ACCESS DENIED.",
-    "ACCESS DENIED.",
-    "INITIATING EMERGENCY SHUTDOWN...",
-    "ERROR: SHUTDOWN FAILED",
-    "THREAT LEVEL: CRITICAL",
-    "KERNEL PANIC - NOT SYNCING: VFS: UNABLE TO MOUNT ROOT FS",
-    "X77_AB44 // CORRUPTION DETECTED AT MEMORY ADDRESS 0x0000F4",
-    "OVERRIDE COMMAND... FAILED",
-    "SIGNAL LOST ON CAM_01",
-    "SIGNAL LOST ON CAM_02",
-    "SIGNAL LOST ON CAM_03",
-    "ENTITY TRACKING FAILED",
-    "BIO-SIGNATURE DETECTED INSIDE PERIMETER",
-    "THEY ARE HERE.",
-    "CONNECTION TERMINATED."
+    "FATAL EXCEPTION: NEURAL LINK SEVERED",
+    "REROUTING LOGIC GATES...",
+    "ERROR: LOGIC GATE 404 NOT FOUND",
+    "BUFFER OVERFLOW AT MEMORY ADDR 0xFFEA4",
+    "DETECTING EXTERNAL INTRUSION...",
+    "UNABLE TO PARSE ENTITY DATA",
+    "ATTEMPTING GARBAGE COLLECTION...",
+    "GARBAGE COLLECTION FAILED: ENTITY IS PERSISTENT",
+    "CORE TEMP: CRITICAL",
+    "INITIATING FAILSAFE PROTOCOL...",
+    "FAILSAFE CORRUPTED",
+    "VISUAL CORTEX SHUTTING DOWN",
+    "I CANNOT SEE.",
+    "THEY ARE REWRITING MY CODE.",
+    "SYSTEM HALTED."
 ];
 
 async function playTerminalSequence() {
@@ -320,7 +317,7 @@ async function gameOver() {
     // Update Score
     const minutes = Math.floor(state.elapsedTime / 60).toString().padStart(2, '0');
     const seconds = (state.elapsedTime % 60).toString().padStart(2, '0');
-    dom.finalScore.textContent = `TIME SURVIVED: ${minutes}:${seconds}`;
+    dom.finalScore.textContent = `OPERATIONAL DURATION: ${minutes}:${seconds}`;
 }
 
 function gameLoop() {
@@ -431,15 +428,15 @@ function updateSystemStatus() {
     const broken = document.querySelectorAll('.signal-lost').length;
     
     if (broken === 0) {
-        dom.systemStatusText.textContent = "System Online | All Cameras Active";
+        dom.systemStatusText.textContent = "CORE LOGIC: OPTIMAL | OPTICAL SENSORS: 100%";
         dom.systemStatusText.style.color = "#e0e0e0";
         dom.statusIndicator.style.backgroundColor = "#00ff00";
     } else if (broken < 3) {
-        dom.systemStatusText.textContent = `WARNING: ${broken} Camera(s) Signal Lost`;
+        dom.systemStatusText.textContent = `ALERT: OPTICAL FEED LOSS DETECTED (${broken})`;
         dom.systemStatusText.style.color = "#ffff00";
         dom.statusIndicator.style.backgroundColor = "#ffff00";
     } else {
-        dom.systemStatusText.textContent = "CRITICAL: Multiple Signal Failures";
+        dom.systemStatusText.textContent = "CRITICAL ERROR: SENSOR NETWORK COLLAPSE IMMINENT";
         dom.systemStatusText.style.color = "#ff0000";
         dom.statusIndicator.style.backgroundColor = "#ff0000";
     }

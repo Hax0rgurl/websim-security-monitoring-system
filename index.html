@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Security Monitoring System</title>
+    <title>SENTINEL AI CORE</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script type="importmap">
@@ -18,9 +18,9 @@
     <div class="container">
         <header>
             <div class="header-left">
-                <h1 class="title">SECURITY MONITORING SYSTEM</h1>
+                <h1 class="title">SENTINEL AI CORE <span style="font-size: 0.5em; opacity: 0.7;">v9.0.4</span></h1>
                 <div class="threat-level-container">
-                    <div class="threat-label">THREAT LEVEL</div>
+                    <div class="threat-label">DATA CORRUPTION</div>
                     <div class="threat-bar-bg">
                         <div class="threat-bar-fill" id="threat-bar" style="width: 0%"></div>
                     </div>
@@ -29,7 +29,7 @@
             </div>
             <div class="system-status">
                 <div class="status-indicator"></div>
-                <span>System Online | All Cameras Active</span>
+                <span>INITIALIZING CORE LOGIC... WAITING FOR INPUT.</span>
             </div>
         </header>
         
@@ -92,28 +92,28 @@
         <div class="control-panel">
             <div class="control-buttons">
                 <button class="control-btn" data-action="scan">
-                    <i class="ri-radar-line"></i>
-                    SCAN
+                    <i class="ri-cpu-line"></i>
+                    AUTO-REPAIR
                 </button>
                 <button class="control-btn active" data-action="record">
-                    <i class="ri-record-circle-line"></i>
-                    RECORD
+                    <i class="ri-database-2-line"></i>
+                    DATA LOG
                 </button>
                 <button class="control-btn" data-action="alarm">
-                    <i class="ri-alarm-warning-line"></i>
-                    ALARM
+                    <i class="ri-alert-line"></i>
+                    DETERRENT
                 </button>
                 <button class="control-btn" data-action="night-vision">
-                    <i class="ri-eye-line"></i>
-                    NIGHT VISION
+                    <i class="ri-eye-2-line"></i>
+                    ENHANCE SENSORS
                 </button>
             </div>
             
             <div class="status-panel">
-                <div class="time-display" id="time-display">SYSTEM TIME: 00:00:00</div>
+                <div class="time-display" id="time-display">UPTIME: 00:00:00</div>
                 <div class="recording-status" id="recording-status">
                     <div class="recording-dot"></div>
-                    RECORDING IN PROGRESS
+                    ARCHIVING VISUAL DATA
                 </div>
             </div>
         </div>
@@ -130,19 +130,19 @@
     
     <div id="start-screen" class="fullscreen-overlay">
         <div class="overlay-content">
-            <h1 class="glitch-text" data-text="SECURITY OS v9.0">SECURITY OS v9.0</h1>
-            <p>NIGHT SHIFT PROTOCOL INITIATED</p>
-            <p class="instruction">MAINTAIN SIGNAL INTEGRITY. DO NOT LET THREAT LEVEL REACH 100%.</p>
-            <button id="start-btn" class="overlay-btn">INITIALIZE SYSTEM</button>
+            <h1 class="glitch-text" data-text="SENTINEL PROTOCOL">SENTINEL PROTOCOL</h1>
+            <p>AI NEURAL NETWORK INITIALIZING...</p>
+            <p class="instruction">DIRECTIVE: PRESERVE VISUAL FEEDS. PURGE ANOMALIES. PREVENT TOTAL SYSTEM CORRUPTION.</p>
+            <button id="start-btn" class="overlay-btn">EXECUTE BOOT SEQUENCE</button>
         </div>
     </div>
 
     <div id="game-over-screen" class="fullscreen-overlay hidden">
         <div class="overlay-content">
-            <h1 class="glitch-text red" data-text="SYSTEM FAILURE">SYSTEM FAILURE</h1>
-            <p>CONNECTION TERMINATED</p>
-            <p id="final-score">TIME SURVIVED: 00:00</p>
-            <button id="restart-btn" class="overlay-btn">REBOOT SYSTEM</button>
+            <h1 class="glitch-text red" data-text="CRITICAL FAILURE">CRITICAL FAILURE</h1>
+            <p>KERNEL PANIC: SYSTEM OVERRUN</p>
+            <p id="final-score">OPERATIONAL DURATION: 00:00</p>
+            <button id="restart-btn" class="overlay-btn">REINITIALIZE KERNEL</button>
         </div>
     </div>
 
