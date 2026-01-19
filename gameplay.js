@@ -29,7 +29,7 @@ async function handleScan(button) {
     if (state.isBlackout) return;
 
     // Power cost instead of credits for scan
-    const POWER_COST = 25;
+    const POWER_COST = 15;
     
     if (state.power < POWER_COST) {
         // playSound('error'); 
@@ -151,11 +151,11 @@ function gameLoop() {
     // --- POWER MECHANICS ---
     if (!state.isBlackout) {
         // Base regen
-        state.power = Math.min(100, state.power + 0.5);
+        state.power = Math.min(100, state.power + 0.8);
         
         // Drain from active systems
-        if (state.isNightVisionOn) state.power -= 1.5;
-        if (state.isAlarmOn) state.power -= 2.0;
+        if (state.isNightVisionOn) state.power -= 1.2;
+        if (state.isAlarmOn) state.power -= 1.5;
         
         // Blackout check
         if (state.power <= 0) {
@@ -171,7 +171,7 @@ function gameLoop() {
         state.difficulty = 1 + Math.floor(state.elapsedTime / 30) * 0.2;
         
         // Spawn Logic
-        const spawnChance = 0.15 * state.difficulty;
+        const spawnChance = 0.10 * state.difficulty;
         if (Math.random() < spawnChance && !state.isBlackout) {
             spawnThreat();
         }
@@ -182,20 +182,20 @@ function gameLoop() {
         const manifestations = document.querySelectorAll('.manifestation').length;
         
         // Manifestations increase threat VERY FAST if not alarmed
-        let threatIncrease = (broken * 1) + (dark * 1.5);
+        let threatIncrease = (broken * 0.5) + (dark * 0.8);
         
         if (manifestations > 0) {
             if (state.isAlarmOn) {
                 // Alarm reduces manifestation threat
                 threatIncrease -= (manifestations * 2);
             } else {
-                threatIncrease += (manifestations * 5); // Huge spike if ignored
+                threatIncrease += (manifestations * 2.5); // Huge spike if ignored
             }
         }
         
         // Passive decay if clean
         if (broken === 0 && dark === 0 && manifestations === 0) {
-            threatIncrease -= 2;
+            threatIncrease -= 4;
         }
         
         state.threatLevel = Math.max(0, Math.min(100, state.threatLevel + threatIncrease));
@@ -397,6 +397,9 @@ export function storeOriginalImages() {
                 ui.updateSystemStatus();
                 state.credits += 1;
                 ui.updateCreditsUI();
+                // Reward for manual fix
+                state.threatLevel = Math.max(0, state.threatLevel - 3);
+                ui.updateThreatUI();
             }
             
             if (feed.classList.contains('dark-anomaly')) {
@@ -404,6 +407,9 @@ export function storeOriginalImages() {
                     restoreCamera(feed);
                     playSound('scan');
                     ui.updateSystemStatus();
+                    // Reward for manual fix
+                    state.threatLevel = Math.max(0, state.threatLevel - 3);
+                    ui.updateThreatUI();
                 } else {
                     playSound('scan'); 
                     feed.style.transform = "translateX(5px)";
