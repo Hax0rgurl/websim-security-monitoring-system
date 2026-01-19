@@ -26,6 +26,13 @@
                     </div>
                     <div class="threat-value" id="threat-value">0%</div>
                 </div>
+                <div class="power-level-container">
+                    <div class="threat-label">SYSTEM POWER</div>
+                    <div class="power-bar-bg">
+                        <div class="power-bar-fill" id="power-bar" style="width: 100%"></div>
+                    </div>
+                    <div class="threat-value" id="power-value">100%</div>
+                </div>
             </div>
             <div class="system-status">
                 <div class="status-indicator"></div>
@@ -140,10 +147,11 @@
 
     <div id="game-over-screen" class="fullscreen-overlay hidden">
         <div class="overlay-content">
-            <h1 class="glitch-text red" data-text="CRITICAL FAILURE">CRITICAL FAILURE</h1>
-            <p>KERNEL PANIC: SYSTEM OVERRUN</p>
-            <p id="final-score">OPERATIONAL DURATION: 00:00</p>
-            <button id="restart-btn" class="overlay-btn">REINITIALIZE KERNEL</button>
+            <h1 class="glitch-text red" data-text="YOU ARE NOT ALONE">YOU ARE NOT ALONE</h1>
+            <p>SYSTEM COMPROMISED. PHYSICAL BREACH DETECTED.</p>
+            <p>THEY ARE INSIDE.</p>
+            <p id="final-score">SURVIVAL TIME: 00:00</p>
+            <button id="restart-btn" class="overlay-btn">ATTEMPT REBOOT</button>
         </div>
     </div>
 
