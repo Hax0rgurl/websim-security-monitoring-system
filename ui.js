@@ -1,34 +1,18 @@
-import { state } from './state.js';
-import { TERMINAL_LINES } from './constants.js';
+import { dom } from './dom.js';
+import { state, TERMINAL_LINES } from './state.js';
 import { playSound } from './audio.js';
 
-export const dom = {
-    body: document.body,
-    timeDisplay: document.getElementById('time-display'),
-    creditsDisplay: document.getElementById('credits-display'),
-    buttons: document.querySelectorAll('.control-btn'),
-    cameraGrid: document.getElementById('camera-grid'),
-    cameraFeeds: document.querySelectorAll('.camera-feed'),
-    recordingStatus: document.getElementById('recording-status'),
-    systemStatusText: document.querySelector('.system-status span'),
-    statusIndicator: document.querySelector('.status-indicator'),
-    threatBar: document.getElementById('threat-bar'),
-    threatValue: document.getElementById('threat-value'),
-    powerBar: document.getElementById('power-bar'),
-    powerValue: document.getElementById('power-value'),
-    startScreen: document.getElementById('start-screen'),
-    gameOverScreen: document.getElementById('game-over-screen'),
-    startBtn: document.getElementById('start-btn'),
-    restartBtn: document.getElementById('restart-btn'),
-    finalScore: document.getElementById('final-score'),
-    terminalOverlay: document.getElementById('terminal-overlay'),
-    jumpscareOverlay: document.getElementById('jumpscare-overlay'),
-    jumpscareImage: document.getElementById('jumpscare-image')
-};
-
 export function updateTime() {
+    if (!state.gameActive) return;
+    
+    // Calculate elapsed time
+    const now = Date.now();
+    state.elapsedTime = Math.floor((now - state.startTime) / 1000);
+    
+    // Format for display (MM:SS)
     const minutes = Math.floor(state.elapsedTime / 60).toString().padStart(2, '0');
     const seconds = (state.elapsedTime % 60).toString().padStart(2, '0');
+    
     dom.timeDisplay.textContent = `UPTIME: ${minutes}:${seconds}`;
 }
 
@@ -40,6 +24,7 @@ export function updatePowerUI() {
     dom.powerBar.style.width = `${Math.max(0, state.power)}%`;
     dom.powerValue.textContent = `${Math.floor(Math.max(0, state.power))}%`;
     
+    // Color
     if (state.power > 50) {
         dom.powerBar.style.backgroundColor = '#00ff00';
     } else if (state.power > 20) {
@@ -53,6 +38,7 @@ export function updateThreatUI() {
     dom.threatBar.style.width = `${state.threatLevel}%`;
     dom.threatValue.textContent = `${Math.floor(state.threatLevel)}%`;
     
+    // Color changes based on level
     if (state.threatLevel < 50) {
         dom.threatBar.style.backgroundColor = '#00ff00';
     } else if (state.threatLevel < 80) {
@@ -80,14 +66,14 @@ export function updateSystemStatus() {
     }
 }
 
-export function flashScaryImage(src = null) {
+export function flashScaryImage() {
     const scaryGifs = [
         '/THE NUN.gif',
         '/GIRL FROM GRUDGE (2).gif',
         '/TERRIFYER ART THE CLOWN (1).gif',
         '/PINHEAD.gif'
     ];
-    dom.jumpscareImage.src = src || scaryGifs[Math.floor(Math.random() * scaryGifs.length)];
+    dom.jumpscareImage.src = scaryGifs[Math.floor(Math.random() * scaryGifs.length)];
     dom.jumpscareOverlay.classList.add('active');
     
     setTimeout(() => {
@@ -100,8 +86,8 @@ export async function playTerminalSequence() {
     dom.terminalOverlay.innerHTML = '';
     
     const generateHex = () => Array(8).fill(0).map(()=>Math.floor(Math.random()*16).toString(16)).join('').toUpperCase();
+
     const totalLines = 40;
-    
     for(let i=0; i<totalLines; i++) {
         const line = document.createElement('div');
         line.className = 'terminal-line';
@@ -115,19 +101,13 @@ export async function playTerminalSequence() {
         dom.terminalOverlay.appendChild(line);
         dom.terminalOverlay.scrollTop = dom.terminalOverlay.scrollHeight;
         
+        // Jumpscare in the middle of the logs
         if (i === 25) {
             flashScaryImage();
             playSound('jumpscare');
         }
 
+        // Variable speed
         await new Promise(r => setTimeout(r, Math.random() * 40 + 10));
     }
-}
-
-export function showGameOverScreen() {
-    const min = Math.floor(state.elapsedTime / 60).toString().padStart(2, '0');
-    const sec = (state.elapsedTime % 60).toString().padStart(2, '0');
-    
-    dom.gameOverScreen.classList.remove('hidden');
-    dom.finalScore.textContent = `SURVIVAL TIME: ${min}:${sec}`;
 }
