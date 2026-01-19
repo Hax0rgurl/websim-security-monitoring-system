@@ -17,7 +17,16 @@
 <body>
     <div class="container">
         <header>
-            <h1 class="title">SECURITY MONITORING SYSTEM</h1>
+            <div class="header-left">
+                <h1 class="title">SECURITY MONITORING SYSTEM</h1>
+                <div class="threat-level-container">
+                    <div class="threat-label">THREAT LEVEL</div>
+                    <div class="threat-bar-bg">
+                        <div class="threat-bar-fill" id="threat-bar" style="width: 0%"></div>
+                    </div>
+                    <div class="threat-value" id="threat-value">0%</div>
+                </div>
+            </div>
             <div class="system-status">
                 <div class="status-indicator"></div>
                 <span>System Online | All Cameras Active</span>
@@ -112,8 +121,28 @@
 
 
     <div id="alarm-overlay"></div>
+    
+    <div id="start-screen" class="fullscreen-overlay">
+        <div class="overlay-content">
+            <h1 class="glitch-text" data-text="SECURITY OS v9.0">SECURITY OS v9.0</h1>
+            <p>NIGHT SHIFT PROTOCOL INITIATED</p>
+            <p class="instruction">MAINTAIN SIGNAL INTEGRITY. DO NOT LET THREAT LEVEL REACH 100%.</p>
+            <button id="start-btn" class="overlay-btn">INITIALIZE SYSTEM</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="fullscreen-overlay hidden">
+        <div class="overlay-content">
+            <h1 class="glitch-text red" data-text="SYSTEM FAILURE">SYSTEM FAILURE</h1>
+            <p>CONNECTION TERMINATED</p>
+            <p id="final-score">TIME SURVIVED: 00:00</p>
+            <button id="restart-btn" class="overlay-btn">REBOOT SYSTEM</button>
+        </div>
+    </div>
+
     <div class="crt-lines"></div>
     <div class="vignette"></div>
+    <div class="scanline"></div>
 
     <script type="module" src="main.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
