@@ -1,5 +1,5 @@
 import { dom } from './dom.js';
-import { state, TERMINAL_LINES } from './state.js';
+import { state, TERMINAL_LINES, MONSTER_GIFS } from './state.js';
 import { playSound } from './audio.js';
 
 export function updateTime() {
@@ -67,13 +67,7 @@ export function updateSystemStatus() {
 }
 
 export function flashScaryImage() {
-    const scaryGifs = [
-        '/THE NUN.gif',
-        '/GIRL FROM GRUDGE (2).gif',
-        '/TERRIFYER ART THE CLOWN (1).gif',
-        '/PINHEAD.gif'
-    ];
-    dom.jumpscareImage.src = scaryGifs[Math.floor(Math.random() * scaryGifs.length)];
+    dom.jumpscareImage.src = MONSTER_GIFS[Math.floor(Math.random() * MONSTER_GIFS.length)];
     dom.jumpscareOverlay.classList.add('active');
     
     setTimeout(() => {

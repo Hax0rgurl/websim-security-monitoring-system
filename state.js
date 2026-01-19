@@ -15,17 +15,20 @@ export const state = {
     isBlackout: false
 };
 
-export const scaryGifMap = {
-    'cam-1': '/MICHAEL MYERS AT FRONT DOOR W FLOWERS (2).gif',
-    'cam-2': '/TERRIFYER ART THE CLOWN (1).gif',
-    'cam-3': '/THE NUN.gif',
-    'cam-4': '/JIGSAW.gif',
-    'cam-5': '/PINHEAD.gif',
-    'cam-6': '/GIRL FROM GRUDGE (2).gif',
-    'cam-7': '/RONALD MC DONALD.gif',
-    'cam-8': '/BLACK EYED CHILDREN IN A  GROUP.gif',
-    'cam-9': '/WEIRD GUY DANCING (2).gif'
-};
+export const MONSTER_GIFS = [
+    '/MICHAEL MYERS FREDDY.gif',
+    '/THE NUN.gif',
+    '/PINHEAD.gif',
+    '/WEIRD GUY DANCING (2).gif',
+    '/TERRIFYER ART THE CLOWN (1).gif',
+    '/RONALD MC DONALD.gif',
+    '/BLACK EYED CHILDREN IN A  GROUP.gif',
+    '/JIGSAW.gif',
+    '/MICHAEL MYERS AT FRONT DOOR W FLOWERS (2).gif',
+    '/MICHAEL MYERS FREDDY (1).gif',
+    '/GIRL FROM GRUDGE (2).gif',
+    '/MICHEAL MYERS FREDDY 2 (2).gif'
+];
 
 export const TERMINAL_LINES = [
     "FATAL EXCEPTION: NEURAL LINK SEVERED",

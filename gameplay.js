@@ -1,4 +1,4 @@
-import { state, scaryGifMap } from './state.js';
+import { state, MONSTER_GIFS } from './state.js';
 import { dom } from './dom.js';
 import { playSound, stopSound, initAudio, updateAmbianceVolume } from './audio.js';
 import * as ui from './ui.js';
@@ -259,7 +259,7 @@ export async function gameOver() {
     feeds.sort(() => Math.random() - 0.5);
 
     // Flash a really bad face instantly
-    dom.jumpscareImage.src = '/TERRIFYER ART THE CLOWN (1).gif';
+    dom.jumpscareImage.src = MONSTER_GIFS[Math.floor(Math.random() * MONSTER_GIFS.length)];
     dom.jumpscareOverlay.classList.add('active');
     playSound('jumpscare');
     await new Promise(r => setTimeout(r, 200));
@@ -270,7 +270,7 @@ export async function gameOver() {
         const img = feed.querySelector('.camera-image');
         // Chance to show a monster instead of static
         if (Math.random() > 0.5) {
-             img.src = '/PINHEAD.gif';
+             img.src = MONSTER_GIFS[Math.floor(Math.random() * MONSTER_GIFS.length)];
         } else {
              img.src = './tv-static.png';
         }
@@ -289,7 +289,7 @@ export async function gameOver() {
     
     // 4. FINAL SCARE
     dom.terminalOverlay.classList.add('hidden');
-    dom.jumpscareImage.src = '/PINHEAD.gif';
+    dom.jumpscareImage.src = MONSTER_GIFS[Math.floor(Math.random() * MONSTER_GIFS.length)];
     dom.jumpscareOverlay.classList.add('active');
     playSound('jumpscare'); // Loudest scream
     
@@ -356,9 +356,10 @@ function spawnThreat() {
             if (target.classList.contains('signal-lost-brief')) {
                 target.classList.remove('signal-lost-brief');
                 target.classList.add('manifestation');
-                if (scaryGifMap[target.id]) {
-                    img.src = scaryGifMap[target.id];
-                }
+                
+                // Random monster from the full list
+                img.src = MONSTER_GIFS[Math.floor(Math.random() * MONSTER_GIFS.length)];
+                
                 img.style.filter = ""; // Ensure normal filter
                 playSound('scan'); 
             }
