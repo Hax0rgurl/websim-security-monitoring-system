@@ -264,6 +264,14 @@ header {
     letter-spacing: 1px;
 }
 
+.credits-display {
+    font-family: monospace;
+    color: #00ffff;
+    text-shadow: 0 0 5px rgba(0, 255, 255, 0.5);
+    letter-spacing: 1px;
+    font-weight: bold;
+}
+
 .recording-status {
     color: #ff0000;
     display: flex;

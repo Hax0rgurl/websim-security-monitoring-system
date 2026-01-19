@@ -60,13 +60,15 @@ const state = {
     startTime: 0,
     elapsedTime: 0,
     difficulty: 1,
-    loopId: null
+    loopId: null,
+    credits: 5
 };
 
 // --- DOM Elements ---
 const dom = {
     body: document.body,
     timeDisplay: document.getElementById('time-display'),
+    creditsDisplay: document.getElementById('credits-display'),
     buttons: document.querySelectorAll('.control-btn'),
     cameraGrid: document.getElementById('camera-grid'),
     cameraFeeds: document.querySelectorAll('.camera-feed'),
@@ -109,6 +111,26 @@ function handleButtonClick(e) {
 }
 
 async function handleScan(button) {
+    const COST = 2;
+    
+    if (state.credits < COST) {
+        // Not enough credits feedback
+        const originalText = button.innerHTML;
+        button.innerHTML = '<i class="ri-error-warning-line"></i> NO CREDITS';
+        button.style.borderColor = 'red';
+        button.style.color = 'red';
+        setTimeout(() => {
+            button.innerHTML = originalText;
+            button.style.borderColor = '';
+            button.style.color = '';
+        }, 1000);
+        return;
+    }
+
+    // Deduct credits
+    state.credits -= COST;
+    updateCreditsUI();
+
     state.isScanning = true;
     button.classList.add('disabled');
     button.disabled = true;
@@ -119,7 +141,7 @@ async function handleScan(button) {
         feed.classList.add('scanning');
         playSound('scan');
         
-        // Chance to fix this camera if it's broken
+        // Fix this camera if it's broken
         if (feed.classList.contains('signal-lost')) {
             restoreCamera(feed);
             fixedCount++;
@@ -176,14 +198,21 @@ function updateTime() {
     dom.timeDisplay.textContent = `UPTIME: ${minutes}:${seconds}`;
 }
 
+function updateCreditsUI() {
+    dom.creditsDisplay.textContent = `CREDITS: ${state.credits}`;
+}
+
 // --- Gameplay Mechanics ---
 
 function startGame() {
     state.gameActive = true;
     state.threatLevel = 0;
     state.difficulty = 1;
+    state.credits = 5; // Start with 5 credits
     state.startTime = Date.now();
     
+    updateCreditsUI();
+
     // Reset Cameras
     dom.cameraFeeds.forEach(feed => {
         feed.classList.remove('signal-lost');
@@ -391,6 +420,10 @@ function storeOriginalImages() {
                 restoreCamera(feed);
                 playSound('scan');
                 updateSystemStatus();
+                
+                // Earn credit for manual fix
+                state.credits += 1;
+                updateCreditsUI();
             }
         });
     });
