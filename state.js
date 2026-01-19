@@ -12,7 +12,8 @@ export const state = {
     loopId: null,
     credits: 5,
     power: 100,
-    isBlackout: false
+    isBlackout: false,
+    recordingTape: []
 };
 
 export const MONSTER_GIFS = [

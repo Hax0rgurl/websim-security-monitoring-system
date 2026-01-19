@@ -105,6 +105,7 @@ export function startGame() {
     state.power = 100; // Start with full power
     state.isBlackout = false;
     state.startTime = Date.now();
+    state.recordingTape = [];
     
     ui.updateCreditsUI();
     ui.updatePowerUI();
@@ -147,6 +148,11 @@ function gameLoop() {
     if (!state.gameActive) return;
     
     ui.updateTime();
+    
+    // --- RECORDING ---
+    if (state.isRecording && !state.isBlackout && !state.isScanning) {
+        recordFrame();
+    }
     
     // --- POWER MECHANICS ---
     if (!state.isBlackout) {
@@ -298,23 +304,35 @@ export async function gameOver() {
     
     // 5. BLACKOUT TO GAME OVER
     dom.jumpscareOverlay.classList.remove('active');
-    dom.body.style.backgroundColor = 'black';
-    dom.body.innerHTML = ''; 
     
-    await new Promise(r => setTimeout(r, 2000));
+    await new Promise(r => setTimeout(r, 1000));
 
-    document.body.innerHTML = `
-        <div id="game-over-screen" class="fullscreen-overlay" style="display:flex">
-            <div class="overlay-content">
-                <h1 class="glitch-text red" data-text="THEY FOUND YOU">THEY FOUND YOU</h1>
-                <p>SIGNAL TRACED TO SOURCE.</p>
-                <p id="final-score" style="color: white; font-family: monospace; font-size: 20px; margin: 20px 0;">
-                    SURVIVAL TIME: ${Math.floor(state.elapsedTime / 60).toString().padStart(2, '0')}:${(state.elapsedTime % 60).toString().padStart(2, '0')}
-                </p>
-                <button onclick="location.reload()" class="overlay-btn">ACCEPT FATE</button>
+    dom.gameOverScreen.classList.remove('hidden');
+    dom.gameOverScreen.innerHTML = `
+        <div class="overlay-content">
+            <h1 class="glitch-text red" data-text="THEY FOUND YOU">THEY FOUND YOU</h1>
+            <p>SIGNAL TRACED TO SOURCE.</p>
+            <p id="final-score" style="color: white; font-family: monospace; font-size: 20px; margin: 20px 0;">
+                SURVIVAL TIME: ${Math.floor(state.elapsedTime / 60).toString().padStart(2, '0')}:${(state.elapsedTime % 60).toString().padStart(2, '0')}
+            </p>
+            <div style="display:flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button id="restart-btn-end" class="overlay-btn">ACCEPT FATE</button>
+                <button id="replay-btn" class="overlay-btn" style="border-color: #00ffff; color: #00ffff;">WATCH BLACKBOX</button>
             </div>
+            <button id="donate-btn" class="overlay-btn" style="margin-top: 20px; border-color: #ffd700; color: #ffd700; font-size: 14px; padding: 10px 20px;">
+                <i class="ri-cup-line"></i> DONATE CREDITS
+            </button>
         </div>
     `;
+
+    document.getElementById('restart-btn-end').addEventListener('click', () => location.reload());
+    document.getElementById('replay-btn').addEventListener('click', startReplay);
+    document.getElementById('donate-btn').addEventListener('click', () => {
+        window.websim.postComment({
+            content: "Supporting the Sentinel AI Core development.",
+            credits: 10
+        });
+    });
     
     stopSound('alarm');
 }
@@ -362,6 +380,20 @@ function spawnThreat() {
                 
                 img.style.filter = ""; // Ensure normal filter
                 playSound('scan'); 
+
+                // Auto-clear after 6 seconds
+                setTimeout(() => {
+                    if (target.classList.contains('manifestation')) {
+                        target.classList.remove('manifestation');
+                        target.classList.add('signal-lost');
+                        const i = target.querySelector('.camera-image');
+                        if (i) i.src = './tv-static.png';
+                        
+                        state.threatLevel = Math.min(100, state.threatLevel + 10);
+                        ui.updateThreatUI();
+                        playSound('static-loop');
+                    }
+                }, 6000);
             }
         }, 300); // 300ms of static before monster reveal
     }
@@ -421,5 +453,67 @@ export function storeOriginalImages() {
                  playSound('scan');
             }
         });
+    });
+}
+
+function recordFrame() {
+    const frame = Array.from(dom.cameraFeeds).map(feed => {
+        const img = feed.querySelector('.camera-image');
+        return {
+            id: feed.id,
+            src: img.src,
+            classes: [...feed.classList],
+            style: feed.style.cssText
+        };
+    });
+    
+    state.recordingTape.push(frame);
+    // Keep last 120 frames (60 seconds at 500ms)
+    if (state.recordingTape.length > 120) {
+        state.recordingTape.shift();
+    }
+}
+
+async function startReplay() {
+    if (state.recordingTape.length === 0) return;
+    
+    dom.gameOverScreen.classList.add('hidden');
+    
+    const replayIndicator = document.createElement('div');
+    replayIndicator.id = 'replay-indicator';
+    replayIndicator.style.cssText = 'position: fixed; top: 20px; right: 20px; color: #00ffff; font-family: monospace; font-size: 24px; z-index: 10000; background: rgba(0,0,0,0.7); padding: 10px; border: 1px solid #00ffff; pointer-events: none; text-shadow: 0 0 5px #00ffff;';
+    replayIndicator.innerHTML = '<span class="blink">●</span> PLAYING BLACKBOX DATA';
+    document.body.appendChild(replayIndicator);
+    
+    const style = document.createElement('style');
+    style.innerHTML = '@keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } } .blink { animation: blink 1s infinite; color: red; }';
+    document.head.appendChild(style);
+
+    for (const frame of state.recordingTape) {
+        if (!dom.gameOverScreen.classList.contains('hidden')) break; 
+        
+        applyFrame(frame);
+        await new Promise(r => setTimeout(r, 250)); 
+    }
+    
+    await new Promise(r => setTimeout(r, 1000));
+
+    if(replayIndicator) replayIndicator.remove();
+    style.remove();
+    dom.gameOverScreen.classList.remove('hidden');
+}
+
+function applyFrame(frame) {
+    frame.forEach(camState => {
+        const feed = document.getElementById(camState.id);
+        if (feed) {
+            const img = feed.querySelector('.camera-image');
+            if (img.getAttribute('src') !== camState.src) {
+                 img.src = camState.src;
+            }
+            feed.className = ''; 
+            feed.classList.add(...camState.classes);
+            feed.style.cssText = camState.style;
+        }
     });
 }
