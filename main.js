@@ -7,7 +7,9 @@ const soundFiles = {
     'scan': './scan.mp3',
     'alarm': './alarm.mp3',
     'static-loop': './static-loop.mp3',
-    'jumpscare': './jumpscare.mp3'
+    'jumpscare': './jumpscare.mp3',
+    'warning': './warning.mp3',
+    'failure': './failure.mp3'
 };
 
 async function loadSound(name, url) {
@@ -56,13 +58,27 @@ const state = {
     isRecording: true,
     isScanning: false,
     originalImages: new Map(), // Stores camera ID -> Image URL
+    cameraEntities: new Map(), // Stores camera ID -> Entity Image URL (if present)
     threatLevel: 0,
     startTime: 0,
     elapsedTime: 0,
     difficulty: 1,
     loopId: null,
-    credits: 5
+    credits: 15, // Increased starting credits for balance
+    lastCreditDrain: 0
 };
+
+// Scary GIFs for entities
+const ENTITY_GIFS = [
+    '/PINHEAD.gif',
+    '/WEIRD GUY DANCING (2).gif',
+    '/TERRIFYER ART THE CLOWN (1).gif',
+    '/BLACK EYED CHILDREN IN A  GROUP.gif',
+    '/JIGSAW.gif',
+    '/THE NUN.gif',
+    '/MICHAEL MYERS FREDDY (1).gif',
+    '/GIRL FROM GRUDGE (2).gif'
+];
 
 // --- DOM Elements ---
 const dom = {
@@ -178,10 +194,20 @@ function handleAlarm(button) {
 }
 
 function handleNightVision(button) {
+    if (state.credits <= 0 && !state.isNightVisionOn) {
+        // Cannot turn on if no credits
+        button.style.borderColor = 'red';
+        setTimeout(() => button.style.borderColor = '', 500);
+        return;
+    }
+
     state.isNightVisionOn = !state.isNightVisionOn;
     button.classList.toggle('active', state.isNightVisionOn);
     dom.body.classList.toggle('night-vision', state.isNightVisionOn);
     playSound('night-vision');
+    
+    // Refresh all camera views to show/hide entities
+    dom.cameraFeeds.forEach(feed => updateCameraView(feed));
 }
 
 function updateTime() {
@@ -208,14 +234,17 @@ function startGame() {
     state.gameActive = true;
     state.threatLevel = 0;
     state.difficulty = 1;
-    state.credits = 5; // Start with 5 credits
+    state.credits = 15;
     state.startTime = Date.now();
+    state.cameraEntities.clear();
     
     updateCreditsUI();
 
     // Reset Cameras
     dom.cameraFeeds.forEach(feed => {
         feed.classList.remove('signal-lost');
+        feed.classList.remove('entity-present');
+        delete feed.dataset.hasEntity;
         feed.style.borderColor = ''; // Reset border
         restoreCamera(feed);
     });
@@ -224,9 +253,19 @@ function startGame() {
     dom.startScreen.classList.add('hidden');
     dom.gameOverScreen.classList.add('hidden');
     dom.terminalOverlay.classList.add('hidden');
+    dom.jumpscareOverlay.classList.remove('active');
     dom.body.classList.remove('glitch');
     dom.body.classList.remove('alarm-active');
     dom.body.classList.remove('shake-screen');
+    
+    // Reset Controls
+    state.isNightVisionOn = false;
+    dom.body.classList.remove('night-vision');
+    dom.buttons.forEach(b => b.classList.remove('active'));
+    // Set Record to active by default though
+    state.isRecording = true;
+    document.querySelector('[data-action="record"]').classList.add('active');
+
     updateThreatUI();
     updateSystemStatus();
     
@@ -236,7 +275,7 @@ function startGame() {
     
     // Start Loops
     if (state.loopId) clearInterval(state.loopId);
-    state.loopId = setInterval(gameLoop, 1000);
+    state.loopId = setInterval(gameLoop, 100); // Faster loop for smoother updates
 }
 
 const TERMINAL_LINES = [
@@ -262,8 +301,11 @@ async function playTerminalSequence() {
     dom.terminalOverlay.innerHTML = '';
     
     const generateHex = () => Array(8).fill(0).map(()=>Math.floor(Math.random()*16).toString(16)).join('').toUpperCase();
+    
+    // Creepy TTS at start of failure
+    playSound('failure');
 
-    const totalLines = 40;
+    const totalLines = 50;
     for(let i=0; i<totalLines; i++) {
         const line = document.createElement('div');
         line.className = 'terminal-line';
@@ -271,21 +313,48 @@ async function playTerminalSequence() {
         if (i < TERMINAL_LINES.length && Math.random() > 0.5) {
              line.textContent = `> ${TERMINAL_LINES[i % TERMINAL_LINES.length]}`;
         } else {
-             line.textContent = `0x${generateHex()}  0x${generateHex()}  ERROR  [${Math.random().toFixed(5)}]`;
+             line.textContent = `0x${generateHex()}  SYSTEM FAILURE  [${Math.random().toFixed(5)}]`;
         }
         
         dom.terminalOverlay.appendChild(line);
         dom.terminalOverlay.scrollTop = dom.terminalOverlay.scrollHeight;
         
-        // Jumpscare in the middle of the logs
-        if (i === 25) {
-            flashScaryImage();
-            playSound('jumpscare');
+        // Progressive intensity
+        if (i === 10) dom.body.classList.add('shake-screen');
+        if (i === 30) {
+            // Flash a random scary image briefly
+            flashScaryImage(); 
         }
 
-        // Variable speed
-        await new Promise(r => setTimeout(r, Math.random() * 40 + 10));
+        await new Promise(r => setTimeout(r, Math.random() * 30 + 10));
     }
+    
+    // Final Jumpscare Sequence
+    await new Promise(r => setTimeout(r, 500));
+    
+    // 1. Clear terminal
+    dom.terminalOverlay.innerHTML = '';
+    dom.terminalOverlay.style.display = 'flex';
+    dom.terminalOverlay.style.justifyContent = 'center';
+    dom.terminalOverlay.style.alignItems = 'center';
+    
+    // 2. Big Text
+    const h1 = document.createElement('h1');
+    h1.textContent = "IT FOUND YOU";
+    h1.style.fontSize = '5rem';
+    h1.className = 'glitch-text red';
+    dom.terminalOverlay.appendChild(h1);
+    
+    await new Promise(r => setTimeout(r, 1500));
+    
+    // 3. FULL JUMPSCARE
+    dom.jumpscareImage.src = '/MICHAEL MYERS FREDDY (1).gif'; // Very scary one
+    dom.jumpscareOverlay.classList.add('active');
+    playSound('jumpscare');
+    
+    await new Promise(r => setTimeout(r, 2000));
+    
+    dom.jumpscareOverlay.classList.remove('active');
 }
 
 function flashScaryImage() {
@@ -315,27 +384,32 @@ async function gameOver() {
     dom.body.classList.add('shake-screen');
     
     const feeds = Array.from(dom.cameraFeeds);
-    // Shuffle feeds for random shutdown order
     feeds.sort(() => Math.random() - 0.5);
     
+    // Turn all cameras into entities or static
     for (const feed of feeds) {
         const img = feed.querySelector('.camera-image');
-        img.src = './tv-static.png';
-        feed.classList.add('signal-lost');
+        if (Math.random() > 0.5) {
+             img.src = './tv-static.png';
+        } else {
+             img.src = ENTITY_GIFS[Math.floor(Math.random() * ENTITY_GIFS.length)];
+        }
         feed.style.borderColor = 'red';
-        playSound('scan'); // static burst
-        await new Promise(r => setTimeout(r, 150)); // Fast cascade
+        playSound('scan'); 
+        await new Promise(r => setTimeout(r, 100)); 
     }
     
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise(r => setTimeout(r, 800));
     
     // 3. Terminal/System Crash Sequence
+    // This now handles the final jumpscare internally
     await playTerminalSequence();
     
     // 4. Final State
     stopSound('alarm');
     stopSound('ambience'); 
     stopSound('static-loop'); 
+    stopSound('failure');
     
     dom.body.classList.remove('shake-screen');
     dom.terminalOverlay.classList.add('hidden');
@@ -343,7 +417,6 @@ async function gameOver() {
     dom.body.classList.add('glitch');
     dom.gameOverScreen.classList.remove('hidden');
     
-    // Update Score
     const minutes = Math.floor(state.elapsedTime / 60).toString().padStart(2, '0');
     const seconds = (state.elapsedTime % 60).toString().padStart(2, '0');
     dom.finalScore.textContent = `OPERATIONAL DURATION: ${minutes}:${seconds}`;
@@ -352,35 +425,63 @@ async function gameOver() {
 function gameLoop() {
     if (!state.gameActive) return;
     
+    // Run roughly every second for logic, but called every 100ms
+    const now = Date.now();
+    if (now - state.lastTick < 1000) return;
+    state.lastTick = now;
+
     updateTime();
     
-    // 1. Difficulty Scaling
-    // Difficulty increases every 30 seconds
-    state.difficulty = 1 + Math.floor(state.elapsedTime / 30) * 0.2;
+    // 1. Resource Drain (Night Vision)
+    if (state.isNightVisionOn) {
+        if (state.credits > 0) {
+            // Drain 1 credit every 2 seconds roughly
+            if (state.elapsedTime % 2 === 0) {
+                state.credits--;
+                updateCreditsUI();
+            }
+        } else {
+            // Force off if no credits
+            const btn = document.querySelector('[data-action="night-vision"]');
+            handleNightVision(btn);
+            playSound('scan'); // error sound
+        }
+    }
+
+    // 2. Difficulty Scaling
+    state.difficulty = 1 + Math.floor(state.elapsedTime / 20) * 0.25;
     
-    // 2. Break Cameras
-    // Base chance is 20%, multiplied by difficulty
-    const breakChance = 0.2 * state.difficulty;
-    if (Math.random() < breakChance) {
+    // 3. Random Events
+    // Static Chance
+    if (Math.random() < (0.15 * state.difficulty)) {
         breakRandomCamera();
     }
     
-    // 3. Calculate Threat
-    const brokenCameras = document.querySelectorAll('.signal-lost').length;
-    let threatIncrease = brokenCameras * 1.5; // Each broken camera adds 1.5% per second
+    // Entity Spawn Chance (Rarer but dangerous)
+    // Only spawn if difficulty > 1.2 (after ~20 seconds)
+    if (state.difficulty > 1.2 && Math.random() < (0.08 * state.difficulty)) {
+        spawnEntity();
+    }
     
-    // Passive threat decay if everything is fine (reward for good play)
-    if (brokenCameras === 0) {
-        threatIncrease = -2;
+    // 4. Calculate Threat
+    const brokenCameras = document.querySelectorAll('.signal-lost').length;
+    const activeEntities = document.querySelectorAll('.entity-present').length;
+    
+    let threatIncrease = 0;
+    threatIncrease += brokenCameras * 1.5;
+    threatIncrease += activeEntities * 5; // Entities are VERY dangerous
+    
+    if (brokenCameras === 0 && activeEntities === 0) {
+        threatIncrease = -3; // Recovery
     }
     
     state.threatLevel = Math.max(0, Math.min(100, state.threatLevel + threatIncrease));
     updateThreatUI();
     
-    // 4. Audio Ambiance based on Threat
+    // 5. Audio Ambiance based on Threat
     updateAmbiance();
     
-    // 5. Check Lose Condition
+    // 6. Check Lose Condition
     if (state.threatLevel >= 100) {
         gameOver();
     }
@@ -414,16 +515,30 @@ function storeOriginalImages() {
         const img = feed.querySelector('.camera-image');
         state.originalImages.set(feed.id, img.src);
         
-        // Add click listener to fix camera
+        // Add click listener to fix camera/banish entity
         feed.addEventListener('click', () => {
+            // Fix Static
             if (feed.classList.contains('signal-lost')) {
                 restoreCamera(feed);
                 playSound('scan');
-                updateSystemStatus();
                 
                 // Earn credit for manual fix
                 state.credits += 1;
                 updateCreditsUI();
+                updateSystemStatus();
+                return;
+            }
+
+            // Banish Entity (Only works if Night Vision is ON)
+            if (feed.classList.contains('entity-present')) {
+                if (state.isNightVisionOn) {
+                    banishEntity(feed);
+                } else {
+                    // Feedback that you can't see it well enough
+                    // Maybe a subtle error sound or visual shake of the feed
+                    feed.style.transform = "translateX(5px)";
+                    setTimeout(() => feed.style.transform = "translateX(0)", 100);
+                }
             }
         });
     });
@@ -451,8 +566,68 @@ function breakRandomCamera() {
 function restoreCamera(feed) {
     const img = feed.querySelector('.camera-image');
     if (state.originalImages.has(feed.id)) {
-        img.src = state.originalImages.get(feed.id);
         feed.classList.remove('signal-lost');
+        // Logic to decide what image to show (Original vs Entity) is in updateCameraView
+        updateCameraView(feed);
+    }
+}
+
+function spawnEntity() {
+    // Find cameras that are working and don't have entities
+    const candidates = Array.from(dom.cameraFeeds).filter(feed => 
+        !feed.classList.contains('signal-lost') && 
+        !feed.classList.contains('entity-present')
+    );
+    
+    if (candidates.length === 0) return;
+    
+    const target = candidates[Math.floor(Math.random() * candidates.length)];
+    const randomEntity = ENTITY_GIFS[Math.floor(Math.random() * ENTITY_GIFS.length)];
+    
+    state.cameraEntities.set(target.id, randomEntity);
+    target.classList.add('entity-present');
+    target.dataset.hasEntity = 'true';
+    
+    // Play warning sound
+    playSound('warning');
+    
+    updateCameraView(target);
+    updateSystemStatus();
+}
+
+function banishEntity(feed) {
+    feed.classList.remove('entity-present');
+    delete feed.dataset.hasEntity;
+    state.cameraEntities.delete(feed.id);
+    
+    playSound('scan'); // Success sound
+    
+    // Reward for banishing is high
+    state.credits += 5;
+    updateCreditsUI();
+    
+    updateCameraView(feed);
+    updateSystemStatus();
+}
+
+function updateCameraView(feed) {
+    const img = feed.querySelector('.camera-image');
+    
+    // Priority 1: Signal Lost (Static)
+    if (feed.classList.contains('signal-lost')) {
+        img.src = './tv-static.png';
+        return;
+    }
+    
+    // Priority 2: Entity (Only visible with Night Vision)
+    if (state.isNightVisionOn && state.cameraEntities.has(feed.id)) {
+        img.src = state.cameraEntities.get(feed.id);
+        return;
+    }
+    
+    // Priority 3: Normal
+    if (state.originalImages.has(feed.id)) {
+        img.src = state.originalImages.get(feed.id);
     }
 }
 
@@ -460,18 +635,32 @@ function updateSystemStatus() {
     const total = dom.cameraFeeds.length;
     const broken = document.querySelectorAll('.signal-lost').length;
     
+    const entities = document.querySelectorAll('.entity-present').length;
+    
+    if (entities > 0) {
+        dom.systemStatusText.textContent = `WARNING: BIO-SIGNATURE DETECTED (${entities}). ENGAGE THERMAL OPTICS.`;
+        dom.systemStatusText.style.color = "#ff0000";
+        dom.statusIndicator.style.backgroundColor = "#ff0000";
+        // Fast blink
+        dom.statusIndicator.style.animationDuration = "0.2s";
+        return;
+    }
+
     if (broken === 0) {
         dom.systemStatusText.textContent = "CORE LOGIC: OPTIMAL | OPTICAL SENSORS: 100%";
         dom.systemStatusText.style.color = "#e0e0e0";
         dom.statusIndicator.style.backgroundColor = "#00ff00";
+        dom.statusIndicator.style.animationDuration = "2s";
     } else if (broken < 3) {
         dom.systemStatusText.textContent = `ALERT: OPTICAL FEED LOSS DETECTED (${broken})`;
         dom.systemStatusText.style.color = "#ffff00";
         dom.statusIndicator.style.backgroundColor = "#ffff00";
+        dom.statusIndicator.style.animationDuration = "1s";
     } else {
         dom.systemStatusText.textContent = "CRITICAL ERROR: SENSOR NETWORK COLLAPSE IMMINENT";
         dom.systemStatusText.style.color = "#ff0000";
         dom.statusIndicator.style.backgroundColor = "#ff0000";
+        dom.statusIndicator.style.animationDuration = "0.5s";
     }
 }
 

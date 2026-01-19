@@ -152,6 +152,24 @@ header {
     cursor: pointer;
 }
 
+/* Entity Presence Indicators */
+.camera-feed.entity-present {
+    /* Subtle hint in normal mode */
+    animation: glitch-anim 2s infinite; 
+}
+
+body.night-vision .camera-feed.entity-present {
+    border-color: #ff00ff !important; /* Purple border for entity in NV */
+    box-shadow: 0 0 30px rgba(255, 0, 255, 0.6);
+    animation: pulse-danger 0.5s infinite;
+}
+
+@keyframes pulse-danger {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+
 .camera-feed.signal-lost {
     border-color: #555;
     animation: static-pulse 0.2s infinite;
@@ -344,7 +362,8 @@ body.alarm-active #alarm-overlay {
     display: none;
     justify-content: center;
     align-items: center;
-    z-index: 9999;
+    z-index: 10000; /* Increased z-index */
+    animation: shake-hard 0.1s infinite;
 }
 #jumpscare-overlay.active {
     display: flex;
@@ -357,13 +376,13 @@ body.alarm-active #alarm-overlay {
 
 /* Terminal Overlay */
 #terminal-overlay {
-    background-color: black;
+    background-color: rgba(0, 0, 0, 0.95);
     color: #ff0000;
     font-family: 'Courier New', Courier, monospace;
     padding: 20px;
     font-size: 16px;
     line-height: 1.2;
-    z-index: 9998; /* Below jumpscare but above everything else */
+    z-index: 9998;
     justify-content: flex-start !important;
     align-items: flex-start !important;
     overflow: hidden;
