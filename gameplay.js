@@ -344,7 +344,12 @@ export async function gameOver() {
             </div>
 
             <div class="gallery-section">
-                <div class="gallery-title">COMMUNITY BLACKBOX ARCHIVE</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <div class="gallery-title" id="archive-title" style="margin-bottom: 0; cursor: pointer;" title="Click to generate new anomaly">COMMUNITY BLACKBOX ARCHIVE</div>
+                    <button id="gen-anomaly-btn" class="play-replay-btn" style="color: #ff00ff; border-color: #ff00ff; font-size: 10px; display: flex; align-items: center; gap: 5px;">
+                        <i class="ri-magic-line"></i> GENERATE ANOMALY
+                    </button>
+                </div>
                 <div id="gallery-list" class="gallery-container">
                     <div style="padding: 10px; color: #444; text-align: center;">Loading archive...</div>
                 </div>
@@ -398,6 +403,61 @@ export async function gameOver() {
             credits: 10
         });
     });
+
+    const genBtn = document.getElementById('gen-anomaly-btn');
+    const titleBtn = document.getElementById('archive-title');
+
+    const handleGeneration = async () => {
+        if(genBtn.disabled) return;
+        genBtn.disabled = true;
+        const originalText = genBtn.innerHTML;
+        genBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> GENERATING...';
+        titleBtn.style.cursor = 'wait';
+        
+        try {
+            const subjects = ["distorted face", "shadow figure", "biological mass", "creepy doll", "masked killer", "alien entity", "ghost", "skeleton", "zombie", "cyborg", "demon", "mutant", "slender figure", "eye cluster", "rotten flesh", "void creature"];
+            const actions = ["screaming", "staring", "smiling", "melting", "reaching", "bleeding", "glitching", "hiding", "watching", "looming", "vibrating", "disintegrating"];
+            const styles = ["cctv footage", "grainy vhs", "night vision", "thermal imaging", "low resolution", "digital corruption", "found footage", "security camera", "infrared", "monochrome", "distorted signal"];
+            const extras = ["scary", "horror", "photorealistic", "unsettling", "liminal space", "noise", "interference", "darkness", "fear"];
+
+            const random = (arr) => arr[Math.floor(Math.random() * arr.length)];
+            const prompt = `${random(subjects)} ${random(actions)}, ${random(styles)}, ${random(extras)}, ${random(extras)}`;
+            
+            const result = await window.websim.imageGen({
+                prompt: prompt,
+                aspect_ratio: "1:1"
+            });
+            
+            MONSTER_GIFS.push(result.url);
+            
+            // Show preview
+            dom.jumpscareImage.src = result.url;
+            dom.jumpscareOverlay.classList.add('active');
+            playSound('scan');
+            
+            setTimeout(() => {
+                dom.jumpscareOverlay.classList.remove('active');
+                genBtn.innerHTML = '<i class="ri-check-line"></i> ADDED TO SYSTEM';
+                titleBtn.style.cursor = 'pointer';
+                setTimeout(() => {
+                    genBtn.innerHTML = originalText;
+                    genBtn.disabled = false;
+                }, 2000);
+            }, 1500);
+            
+        } catch (e) {
+            console.error("Generation failed", e);
+            genBtn.innerHTML = '<i class="ri-error-warning-line"></i> ERROR';
+            titleBtn.style.cursor = 'pointer';
+            setTimeout(() => {
+                genBtn.innerHTML = originalText;
+                genBtn.disabled = false;
+            }, 2000);
+        }
+    };
+
+    genBtn.addEventListener('click', handleGeneration);
+    titleBtn.addEventListener('click', handleGeneration);
     
     stopSound('alarm');
     loadGallery();
@@ -407,9 +467,15 @@ async function loadGallery() {
     const listContainer = document.getElementById('gallery-list');
     if (!listContainer) return;
 
+    let currentUser = null;
+    try {
+        currentUser = await window.websim.getCurrentUser();
+    } catch (e) {
+        console.warn("User info not available", e);
+    }
+
     try {
         const records = await room.collection('blackbox_replay').getList();
-        // Sort by survival time (seconds) descending if possible, or just date
         // Note: getList returns newest first.
         
         if (records.length === 0) {
@@ -432,15 +498,51 @@ async function loadGallery() {
                     <div class="gallery-user">${username}</div>
                     <div class="gallery-time">SURVIVED: ${time} | ${date}</div>
                 </div>
-                <button class="play-replay-btn" data-id="${record.id}">
-                    <i class="ri-play-line"></i> VIEW
-                </button>
+                <div style="display: flex; gap: 8px;" class="gallery-actions">
+                    <button class="play-replay-btn" data-id="${record.id}" title="Watch Replay">
+                        <i class="ri-play-line"></i> VIEW
+                    </button>
+                    <button class="play-replay-btn dl-video-btn" id="btn-dl-${record.id}" title="Save to MP4">
+                        <i class="ri-download-line"></i> MP4
+                    </button>
+                </div>
             `;
             
-            const btn = item.querySelector('.play-replay-btn');
+            // Add Delete Button if owner
+            if (currentUser && record.username === currentUser.username) {
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'play-replay-btn';
+                deleteBtn.innerHTML = '<i class="ri-delete-bin-line"></i>';
+                deleteBtn.title = 'Delete Archive';
+                deleteBtn.style.color = '#ff4444';
+                deleteBtn.style.borderColor = '#ff4444';
+                deleteBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    if (confirm('Permanently erase this data log?')) {
+                        try {
+                            await room.collection('blackbox_replay').delete(record.id);
+                            loadGallery(); // Reload list
+                        } catch (err) {
+                            console.error("Failed to delete", err);
+                            alert("Deletion failed: Permission denied or network error.");
+                        }
+                    }
+                });
+                item.querySelector('.gallery-actions').appendChild(deleteBtn);
+            }
+
+            const btn = item.querySelector('.play-replay-btn'); // Selects the first one (VIEW)
             btn.addEventListener('click', () => {
                 if (record.tape_data) {
                     startReplay(record.tape_data);
+                }
+            });
+
+            const dlBtn = item.querySelector('.dl-video-btn');
+            dlBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (record.tape_data) {
+                    downloadVideo(record);
                 }
             });
             
@@ -651,4 +753,277 @@ function applyFrame(frame) {
             feed.style.cssText = camState.style;
         }
     });
+}
+
+// --- VIDEO EXPORT ---
+
+async function downloadVideo(record) {
+    const tape = record.tape_data;
+    if (!tape || tape.length === 0) {
+        alert("No recording data found.");
+        return;
+    }
+    
+    const btn = document.getElementById(`btn-dl-${record.id}`);
+    const originalContent = btn.innerHTML;
+    
+    // Check support
+    const canvas = document.createElement('canvas');
+    // Basic check
+    if (!window.MediaRecorder || (!canvas.captureStream && !canvas.mozCaptureStream && !canvas.webkitCaptureStream)) {
+        alert("Video export not supported in this browser.");
+        return;
+    }
+
+    try {
+        btn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i>';
+        btn.disabled = true;
+
+        canvas.width = 1280;
+        canvas.height = 720;
+        const ctx = canvas.getContext('2d', { alpha: false });
+        
+        // 1. Preload Images with Cache Busting to ensure CORS headers
+        // This is critical: if images are cached without CORS headers, captureStream will fail (security error or black frames)
+        const urls = new Set();
+        tape.forEach(frame => frame.forEach(cam => { if(cam.src) urls.add(cam.src); }));
+        urls.add('./tv-static.png'); 
+        
+        const imageCache = {};
+        const imagePromises = Array.from(urls).map(url => new Promise(resolve => {
+            const img = new Image();
+            img.crossOrigin = "anonymous"; 
+            
+            img.onload = () => { 
+                imageCache[url] = img; 
+                resolve(); 
+            };
+            
+            img.onerror = () => { 
+                console.warn("Failed to load image for video export:", url);
+                resolve(); 
+            }; 
+            
+            // Bypass cache to enforce fresh CORS check
+            if (url.startsWith('http') || url.startsWith('/')) {
+                const sep = url.includes('?') ? '&' : '?';
+                img.src = `${url}${sep}t=${Date.now()}`;
+            } else {
+                img.src = url;
+            }
+        }));
+
+        await Promise.all(imagePromises);
+
+        // Create Noise Canvas for effects
+        const noiseCanvas = document.createElement('canvas');
+        noiseCanvas.width = 200;
+        noiseCanvas.height = 200;
+        const nCtx = noiseCanvas.getContext('2d');
+        for(let i=0; i<200*200; i++) {
+            if(Math.random()>0.5) {
+                nCtx.fillStyle = 'rgba(0,0,0,0.2)';
+                nCtx.fillRect(i%200, Math.floor(i/200), 1, 1);
+            }
+        }
+
+        // 2. Setup Recorder with intelligent MimeType selection
+        const types = [
+            "video/mp4",
+            "video/webm;codecs=h264",
+            "video/webm;codecs=vp9",
+            "video/webm", 
+            "video/vp8"
+        ];
+        const mimeType = types.find(t => MediaRecorder.isTypeSupported(t)) || "";
+        
+        if (!mimeType) throw new Error("No supported video codec found in this browser.");
+        
+        const captureStream = canvas.captureStream || canvas.mozCaptureStream || canvas.webkitCaptureStream;
+        const stream = captureStream.call(canvas, 30); 
+        
+        const mediaRecorder = new MediaRecorder(stream, { 
+            mimeType: mimeType,
+            videoBitsPerSecond: 8000000 
+        });
+        
+        const chunks = [];
+        mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+        
+        mediaRecorder.start();
+
+        // 3. Render Loop
+        const framesPerTick = 15; // 30fps * 0.5s per tick
+        const cellW = canvas.width / 3;
+        const cellH = canvas.height / 3;
+
+        for (let i = 0; i < tape.length; i++) {
+            const frameData = tape[i];
+            
+            // Sort feeds by ID
+            const sortedFeeds = [...frameData].sort((a, b) => {
+                const idA = parseInt(a.id.replace('cam-', '')) || 0;
+                const idB = parseInt(b.id.replace('cam-', '')) || 0;
+                return idA - idB;
+            });
+
+            for (let f = 0; f < framesPerTick; f++) {
+                // Clear
+                ctx.fillStyle = '#0a0a0a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Draw Grid
+                sortedFeeds.forEach((cam, idx) => {
+                    const row = Math.floor(idx / 3);
+                    const col = idx % 3;
+                    const x = col * cellW;
+                    const y = row * cellH;
+
+                    // Draw Image
+                    const img = imageCache[cam.src];
+                    if (img && img.complete && img.naturalHeight !== 0) {
+                        drawImageProp(ctx, img, x, y, cellW, cellH);
+                    } else {
+                        ctx.fillStyle = '#111';
+                        ctx.fillRect(x, y, cellW, cellH);
+                    }
+
+                    // Effects based on classes
+                    if (cam.classes.includes('signal-lost')) {
+                        ctx.fillStyle = ctx.createPattern(noiseCanvas, 'repeat');
+                        ctx.fillRect(x, y, cellW, cellH);
+                        ctx.fillStyle = 'rgba(20, 20, 20, 0.8)';
+                        ctx.fillRect(x, y, cellW, cellH);
+                    }
+                    
+                    if (cam.classes.includes('dark-anomaly')) {
+                         ctx.fillStyle = 'black';
+                         ctx.fillRect(x, y, cellW, cellH);
+                    }
+                    
+                    // Borders / Text
+                    ctx.strokeStyle = '#222';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x, y, cellW, cellH);
+
+                    if (cam.classes.includes('manifestation')) {
+                        ctx.strokeStyle = 'red';
+                        ctx.lineWidth = 4;
+                        ctx.strokeRect(x+2, y+2, cellW-4, cellH-4);
+                    }
+
+                    // Camera Label
+                    const idNum = parseInt(cam.id.replace('cam-', '')) || (idx + 1);
+                    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                    ctx.fillRect(x + 5, y + 5, 80, 24);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '14px monospace';
+                    ctx.fillText(`CAM-0${idNum}`, x + 10, y + 22);
+                });
+
+                // Global Scanlines Overlay
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                for(let line = 0; line < canvas.height; line += 4) {
+                    ctx.fillRect(0, line, canvas.width, 1);
+                }
+
+                // Global Timestamp
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(canvas.width - 200, 10, 190, 50);
+                
+                ctx.fillStyle = '#0f0';
+                ctx.font = '16px monospace';
+                ctx.fillText("ARCHIVE REPLAY", canvas.width - 180, 30);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px monospace';
+                ctx.fillText(`ID: ${record.id.slice(0,8)}`, canvas.width - 180, 50);
+
+                // REC Indicator
+                if (Math.floor(Date.now() / 500) % 2 === 0) {
+                     ctx.fillStyle = 'red';
+                     ctx.beginPath();
+                     ctx.arc(30, 30, 10, 0, Math.PI*2);
+                     ctx.fill();
+                }
+                ctx.fillStyle = 'white';
+                ctx.fillText("REC", 50, 35);
+
+                // Yield to event loop to allow stream capture
+                await new Promise(r => setTimeout(r, 33));
+            }
+        }
+
+        mediaRecorder.stop();
+        await new Promise(r => mediaRecorder.onstop = r);
+
+        // Download
+        const blob = new Blob(chunks, { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        a.download = `sentinel_archive_${record.id}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    } catch (e) {
+        console.error("Export failed", e);
+        alert("Failed to generate video. " + e.message);
+    } finally {
+        if(btn) {
+            btn.innerHTML = originalContent;
+            btn.disabled = false;
+        }
+    }
+}
+
+// Helper to cover image
+function drawImageProp(ctx, img, x, y, w, h, offsetX, offsetY) {
+    if (arguments.length === 2) {
+        x = y = 0;
+        w = ctx.canvas.width;
+        h = ctx.canvas.height;
+    }
+
+    offsetX = typeof offsetX === "number" ? offsetX : 0.5;
+    offsetY = typeof offsetY === "number" ? offsetY : 0.5;
+
+    if (offsetX < 0) offsetX = 0;
+    if (offsetY < 0) offsetY = 0;
+    if (offsetX > 1) offsetX = 1;
+    if (offsetY > 1) offsetY = 1;
+
+    var iw = img.width,
+        ih = img.height,
+        r = Math.min(w / iw, h / ih),
+        nw = iw * r,   // new prop. width
+        nh = ih * r,   // new prop. height
+        cx, cy, cw, ch, ar = 1;
+
+    // decide which gap to fill    
+    if (nw < w) ar = w / nw;                             
+    if (Math.abs(ar - 1) < 1e-14 && nh < h) ar = h / nh;  // updated
+    nw *= ar;
+    nh *= ar;
+
+    // calc source rectangle
+    cw = iw / (nw / w);
+    ch = ih / (nh / h);
+
+    cx = (iw - cw) * offsetX;
+    cy = (ih - ch) * offsetY;
+
+    // make sure source rectangle is valid
+    if (cx < 0) cx = 0;
+    if (cy < 0) cy = 0;
+    if (cw > iw) cw = iw;
+    if (ch > ih) ch = ih;
+
+    // fill image in dest. rectangle
+    ctx.drawImage(img, cx, cy, cw, ch,  x, y, w, h);
 }
