@@ -2,11 +2,11 @@ const audioContext = new (window.AudioContext || window.webkitAudioContext)();
 const audioSources = {};
 const audioBuffers = {};
 const soundFiles = {
-    'night-vision': './night-vision.mp3',
-    'scan': './scan.mp3',
-    'alarm': './alarm.mp3',
-    'static-loop': './static-loop.mp3',
-    'jumpscare': './jumpscare.mp3'
+    'night-vision': '/night-vision.mp3',
+    'scan': '/scan.mp3',
+    'alarm': '/alarm.mp3',
+    'static-loop': '/static-loop.mp3',
+    'jumpscare': '/jumpscare.mp3'
 };
 
 export async function loadSounds() {

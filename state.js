@@ -28,11 +28,7 @@ export const MONSTER_GIFS = [
     '/MICHAEL MYERS AT FRONT DOOR W FLOWERS (2).gif',
     '/MICHAEL MYERS FREDDY (1).gif',
     '/GIRL FROM GRUDGE (2).gif',
-    '/MICHEAL MYERS FREDDY 2 (2).gif',
-    './monster-ai-1.png',
-    './monster-ai-2.png',
-    './monster-ai-3.png',
-    './monster-ai-4.png'
+    '/MICHEAL MYERS FREDDY 2 (2).gif'
 ];
 
 export const TERMINAL_LINES = [
